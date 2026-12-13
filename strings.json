@@ -129,5 +129,16 @@
 "badbackup": ["ملف النسخة الاحتياطية غير صالح", "Not a valid backup file"],
 "selectall": ["تحديد الكل", "Select all"],
 "delmanyq": ["حذف الكتب المحددة ({0})؟", "Delete the selected books ({0})?"],
-"screensok": ["تم السماح. اضغط «عرض الشرائح» لفتح الشاشتين.", "Allowed. Press Slide Show to open both screens."]
+"screensok": ["تم السماح. اضغط «عرض الشرائح» لفتح الشاشتين.", "Allowed. Press Slide Show to open both screens."],
+"service": ["قائمة الصلاة", "Service list"],
+"addlist": ["أضف للقائمة", "Add to list"],
+"added": ["تمت الإضافة", "Added"],
+"wholebook": ["الكتاب كله", "Whole book"],
+"listempty": ["القائمة فارغة", "The list is empty"],
+"clearlist": ["مسح القائمة", "Clear list"],
+"clearq": ["مسح كل عناصر القائمة؟", "Remove everything from the list?"],
+"moveup": ["لأعلى", "Move up"],
+"movedown": ["لأسفل", "Move down"],
+"searchall": ["ابحث في كل الكتب", "Search all books"],
+"suggest": ["مناسب لليوم", "For today"]
 }
