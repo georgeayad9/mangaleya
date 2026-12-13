@@ -33,7 +33,11 @@ input,select,textarea{font:inherit;width:100%;padding:8px;border-radius:8px;bord
 textarea{min-height:50vh;line-height:2}small{opacity:.7}
 dialog{border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--fg);width:min(92vw,360px)}
 #stage{position:fixed;inset:0;z-index:10;display:none;align-items:center;justify-content:center;background:#000;color:#fff;user-select:none;touch-action:none}
-#stage.on{display:flex}#frame{display:flex;flex-direction:column;padding:1.5% 2%}.th{background:#000;color:#fff}.th.cream{background:#f6efdc;color:#1c140c}.th.blue{background:#0b1e3f;color:#fff}#stage.th.cream{background:#f6efdc;color:#1c140c}#stage.th.blue{background:#0b1e3f;color:#fff}
+#stage.on{display:flex}
+/* a phone held upright still shows the slide show in landscape */
+#stage.rot{inset:auto;top:0;left:100vw;width:100vh;width:100dvh;height:100vw;transform-origin:0 0;transform:rotate(90deg)}#stage.rot #head{font-size:12px}
+#end{position:absolute;inset:0;display:none;justify-content:center;align-items:flex-start;padding:24px;text-align:center;background:#000;color:#fff;cursor:pointer}
+.pv.over,.pv.last{background:#000;color:#fff;font-size:.9rem;text-align:center}#frame{display:flex;flex-direction:column;padding:1.5% 2%}.th{background:#000;color:#fff}.th.cream{background:#f6efdc;color:#1c140c}.th.blue{background:#0b1e3f;color:#fff}#stage.th.cream{background:#f6efdc;color:#1c140c}#stage.th.blue{background:#0b1e3f;color:#fff}
 .cols{direction:rtl;width:100%;display:grid;gap:.25em .8em;grid-template-columns:minmax(0,1fr)}.wide .cols.two{grid-template-columns:repeat(2,minmax(0,1fr))}
 .wide .cols.two>.cop{grid-column:1/-1}.wide .cols.two>.mar{border-inline-start:2px solid;padding-inline-start:.4em}.cols.bold{font-weight:700}.cols>.head{grid-column:1/-1}.cols .h2{font-size:1.2em;font-weight:700;color:var(--hl)}.cols .h3{font-size:1em;font-weight:700;color:var(--hl);opacity:.85}
 .cols .li{text-align:start}.cols b{font-weight:800;color:var(--hl)}.th{--hl:#ffc000;--c2:#ffff99;--c3:#ccecff}.th.cream{--hl:#8a1f2b;--c2:#7a5200;--c3:#155a86}.th .cols{color:var(--c1,inherit)}.cols .c2{color:var(--c2)}.cols .c3{color:var(--c3)}.cols .c4{color:var(--hl)}
@@ -90,6 +94,7 @@ dialog.wide form{display:flex;flex-direction:column;gap:12px}.dhead{display:flex
  <div id="frame"><div id="head"><span id="sec"></span><span id="date"></span><span id="num" dir="ltr"></span></div>
  <div id="box"></div></div>
  <div id="black"></div>
+ <div id="end"></div>
  <div id="tools"><button data-a="prev">→ السابق</button><button data-a="next">التالي ←</button><button data-a="small">أ−</button><button data-a="big">أ+</button><button data-a="black">إخفاء</button><button data-a="full">ملء الشاشة</button><button data-a="exit">خروج</button></div>
 </div>
 <dialog id="dlg"></dialog>
@@ -476,21 +481,24 @@ function edit(i){view='edit';const b=books[i];bookFont=b.copFont||'';
   if(!await saveFile((b.title||'book')+'.json',json)&&await ask(`<p>${L('copyhelp')}</p><textarea style="min-height:30vh" id="j">${esc(json)}</textarea>`,L('copy')))navigator.clipboard.writeText(json).catch(()=>{})}}
 /* presenting: this window is the controller; the optional second window only displays */
 const SCREEN=location.hash==='#screen';
-let B=[],S=[],splitKey='',cur=0,typed='',timer,lock,black=false,scr=null,scrSize=[16,9],bookIdx=0;
+let B=[],S=[],splitKey='',cur=0,typed='',timer,lock,black=false,scr=null,scrSize=[16,9],bookIdx=0,over=false;
+const touch=()=>matchMedia('(pointer:coarse)').matches;
+const turn=()=>!isScreen()&&touch()&&innerHeight>innerWidth;
 const stageOn=()=>$('#stage').classList.contains('on');
-const slideRatio=()=>view==='pres'?(scr&&!scr.closed?ratio(...scrSize):ratio(16,9)):ratio(innerWidth,innerHeight);
+const slideRatio=()=>view==='pres'?(scr&&!scr.closed?ratio(...scrSize):ratio(16,9)):turn()?ratio(innerHeight,innerWidth):ratio(innerWidth,innerHeight);
 /* re-split only when something that changes the layout changes, keeping the same place */
 function refresh(force){const key=JSON.stringify([slideRatio().toFixed(2),cfg.split,cfg.font,cfg.copFont,bookFont,cfg.bold,cfg.langs,day]);if(!force&&key===splitKey)return;splitKey=key;
  const at=S[cur]?.src??0,part=S[cur]?.part??1;S=expand(B,slideRatio());const i=S.findIndex(x=>x.src===at);cur=Math.max(0,i+Math.min(part,S[i]?.parts??1)-1)}
 const jump=n=>go(S.findIndex(x=>x.src===Math.max(0,Math.min(B.length-1,n))));
 const counter=x=>`${x.src+1} / ${B.length}`+(x.parts>1?` (${x.part}/${x.parts})`:'');
-function show(sl,n){if(!sl.length)return msg(L('emptybook'));B=sl;S=[];cur=0;black=false;$('#stage').className='on th '+cfg.theme;refresh(true);cur=Math.max(0,S.findIndex(x=>x.src===Math.min(n,B.length-1)));draw();poke();
+function show(sl,n){if(!sl.length)return msg(L('emptybook'));B=sl;S=[];cur=0;black=false;over=false;$('#stage').className='on th '+cfg.theme;refresh(true);cur=Math.max(0,S.findIndex(x=>x.src===Math.min(n,B.length-1)));draw();poke();
  navigator.wakeLock?.request('screen').then(l=>lock=l).catch(()=>{})}
-function drawStage(){const s=S[cur],st=$('#stage'),f=$('#frame'),r=ratio(st.clientWidth,st.clientHeight),w=Math.min(st.clientWidth,st.clientHeight*r);f.style.width=w+'px';f.style.height=w/r+'px';$('#black').style.display=black?'block':'none';$('#sec').textContent=s.sec;$('#num').textContent=isScreen()?s.count:counter(s);
+function drawStage(){const s=S[cur],st=$('#stage');st.classList.toggle('rot',turn());$('#end').style.display=over?'flex':'none';$('#end').textContent=L('endslide');const f=$('#frame'),r=ratio(st.clientWidth,st.clientHeight),w=Math.min(st.clientWidth,st.clientHeight*r);f.style.width=w+'px';f.style.height=w/r+'px';$('#black').style.display=black?'block':'none';$('#sec').textContent=s.sec;$('#num').textContent=isScreen()?s.count:counter(s);
  $('#date').textContent=cfg.showDate?copText():'';render($('#box'),s)}
-function send(){if(scr&&!scr.closed)scr.postMessage({cs:'state',bookFont,slide:{...S[cur],count:counter(S[cur])},n:cur,cfg,day,black},'*')}
+function send(){if(scr&&!scr.closed)scr.postMessage({cs:'state',bookFont,slide:{...S[cur],count:counter(S[cur])},n:cur,cfg,day,black,over},'*')}
 function draw(){if(isScreen()){if(S[cur])drawStage();return}if(B.length&&(stageOn()||view==='pres'))refresh();if(stageOn())drawStage();if(view==='pres'){preview();send()}}
-function preview(){const p=$('#now');p.className='pv th '+cfg.theme;const sr=scr&&!scr.closed?ratio(...scrSize):ratio(16,9);p.style.aspectRatio=$('#nxt').style.aspectRatio=sr;p.style.setProperty('--r',sr);render(p,S[cur]);p.style.opacity=black?.3:1;const q=$('#nxt');q.className='pv next th '+cfg.theme;render(q,S[cur+1]);
+function preview(){const p=$('#now');p.className='pv th '+cfg.theme;const sr=scr&&!scr.closed?ratio(...scrSize):ratio(16,9);p.style.aspectRatio=$('#nxt').style.aspectRatio=sr;p.style.setProperty('--r',sr);render(p,over?null:S[cur]);if(over){p.className='pv over';p.textContent=L('endslide')}p.style.opacity=black?.3:1;const q=$('#nxt');q.className='pv next th '+cfg.theme;render(q,S[cur+1]);if(!over&&!S[cur+1]){q.className='pv next last';q.textContent=L('endslide')}
+
  $('#pos').textContent=counter(S[cur]);$('#cop').textContent=copUi();mark();}
 /* highlights the last entry at or before the current slide */
 function mark(){if(!S[cur])return;document.querySelector('.toc .on')?.classList.remove('on');
@@ -516,17 +524,17 @@ async function startDual(i,n){const ok=await allowScreens();if(ok===null)return 
  showAt=Date.now();const full=document.documentElement.requestFullscreen({screen:ext});
  let w=null;try{w=window.open(location.href.split('#')[0]+'#present','cs-presenter',`popup,left=${here.availLeft},top=${here.availTop},width=${here.availWidth},height=${here.availHeight}`)}catch{}
  if(!w){full.then(()=>document.exitFullscreen()).catch(()=>{});await msg(L('popup'));return true}
- mirror=w;S=[];B=[];cur=0;$('#stage').className='on th '+cfg.theme;$('#box').innerHTML='';$('#tools').style.display='none';
+ mirror=w;S=[];B=[];cur=0;over=false;$('#stage').className='on th '+cfg.theme;$('#box').innerHTML='';$('#tools').style.display='none';
  full.catch(async()=>{const at=job;endMirror();await msg(L('screensno'));if(at)presenter(at.i)});return true}
-function endMirror(){if(!mirror)return;try{mirror.close()}catch{}mirror=null;job=null;S=[];$('#stage').className='';$('#tools').style.display='';if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}
+function endMirror(){if(!mirror)return;try{mirror.close()}catch{}mirror=null;job=null;S=[];over=false;$('#stage').className='';$('#tools').style.display='';if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}
 function endShow(){if(PRESENT)return window.close();try{scr?.close()}catch{}scr=null;if(view==='pres'){$('#app').className='';book(bookIdx)}}
-async function present(i,sl,n){if(PRESENT){presenter(i);return jump(n)}if(multi()&&await startDual(i,n))return;show(sl,n);document.documentElement.requestFullscreen?.()?.catch(()=>{})}
+async function present(i,sl,n){if(PRESENT){presenter(i);return jump(n)}if(multi()&&await startDual(i,n))return;show(sl,n);document.documentElement.requestFullscreen?.()?.then(()=>{if(touch())return window.screen.orientation?.lock?.('landscape')}).catch(()=>{})}
 setInterval(()=>{if(mirror?.closed)endMirror()},400);
 document.addEventListener('fullscreenchange',()=>{const full=!!document.fullscreenElement;
  if(SCREEN){if(!full&&showAt)window.close();showAt=full?1:0;return}
  if(full)return;if(mirror){if(Date.now()-showAt>1500)endMirror()}else if(stageOn())act.exit()});
 if(SCREEN)addEventListener('click',()=>{if(!document.fullscreenElement)full()});
-function presenter(i){view='pres';bookIdx=i;bookFont=bk(i).copFont||'';B=parse(bk(i).text);S=[];cur=0;black=false;if(!B.length){view='book';return msg(L('emptybook'))}
+function presenter(i){view='pres';bookIdx=i;bookFont=bk(i).copFont||'';B=parse(bk(i).text);S=[];cur=0;black=false;over=false;if(!B.length){view='book';return msg(L('emptybook'))}
  const app=$('#app');app.className='pres';let last;
  const back=en()?'← ':'→ ',fwd=en()?' →':' ←',kb=en()?'←':'→',kf=en()?'→':'←';
  const acts=`<button class="dk" data-a="black">${L('blank')}<kbd>B</kbd></button><button class="danger" data-a="exit">${L('exit')}<kbd>Esc</kbd></button>`;
@@ -550,9 +558,10 @@ function presenter(i){view='pres';bookIdx=i;bookFont=bk(i).copFont||'';B=parse(b
  $('#open').onclick=async()=>{if(multi()&&await startDual(i))return;const w=openScreen('width=960,height=540');if(!w)return msg(L('popup'));scr=w};
  $('#back').onclick=endShow;
  refresh(true);preview();send()}
-const go=n=>{cur=Math.max(0,Math.min(S.length-1,n));black=false;draw()};
+const go=n=>{cur=Math.max(0,Math.min(S.length-1,n));black=false;over=false;draw()};
 const full=()=>{if(isScreen()&&document.fullscreenElement)return;(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.())?.catch(()=>{})};
-const act={next:()=>go(cur+1),prev:()=>go(cur-1),big:()=>{cfg.scale=Math.min(1.6,cfg.scale+.1);saveCfg();draw()},small:()=>{cfg.scale=Math.max(.4,cfg.scale-.1);saveCfg();draw()},
+/* after the last slide comes the end screen, as in PowerPoint; one more "next" closes the show */
+const act={next:()=>{if(over)return act.exit();if(cur<S.length-1)return go(cur+1);over=true;black=false;draw()},prev:()=>{if(!over)return go(cur-1);over=false;draw()},big:()=>{cfg.scale=Math.min(1.6,cfg.scale+.1);saveCfg();draw()},small:()=>{cfg.scale=Math.max(.4,cfg.scale-.1);saveCfg();draw()},
  black:()=>{black=!black;draw()},full,exit:()=>{const o=document.querySelector('details.drop[open]');if(o){o.open=false;return}if(PRESENT||view==='pres')return endShow();if(!stageOn())return;$('#stage').className='';lock?.release();if(document.fullscreenElement)document.exitFullscreen()}};
 function poke(){if(isScreen())return;$('#tools').classList.remove('hide');clearTimeout(timer);timer=setTimeout(()=>$('#tools').classList.add('hide'),3000)}
 const KEYS={ArrowLeft:'next',ArrowDown:'next',PageDown:'next',' ':'next',MediaTrackNext:'next',ArrowRight:'prev',ArrowUp:'prev',PageUp:'prev',Backspace:'prev',MediaTrackPrevious:'prev',b:'black',B:'black','.':'black',f:'full',F:'full',F5:'full','+':'big','=':'big','-':'small',Escape:'exit'};
@@ -569,13 +578,19 @@ addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const ke
 addEventListener('message',e=>{const m=e.data;if(!m?.cs)return;const from=e.source;
  if(PRESENT&&from===opener&&m.cs==='job'){TODAY=m.today;day=m.day;presenter(m.i);scr=opener;scrSize=m.size;if(m.n!=null)jump(m.n);else draw();return}
  if(mirror&&from===mirror&&m.cs==='hello'){mirror.postMessage({...job,size:[innerWidth,innerHeight]},'*');return}
- if(isScreen()&&from===peer()&&m.cs==='state'){Object.assign(cfg,m.cfg);applyUi();bookFont=m.bookFont;day=m.day;black=m.black;S=[];S[m.n]=m.slide;cur=m.n;$('#stage').className='on th '+cfg.theme;drawStage()}
+ if(isScreen()&&from===peer()&&m.cs==='state'){Object.assign(cfg,m.cfg);applyUi();bookFont=m.bookFont;day=m.day;black=m.black;over=m.over;S=[];S[m.n]=m.slide;cur=m.n;$('#stage').className='on th '+cfg.theme;drawStage()}
  else if(!isScreen()&&scr&&from===scr){if(m.cs==='ready'||m.cs==='size'){scrSize=m.size;draw()}if(m.cs==='key')onKey(m.key)}});
 $('#tools').onclick=e=>{const a=e.target.dataset.a;if(a){act[a]();e.target.blur();poke()}};
 let x0=null;
-$('#box').onpointerdown=e=>x0=e.clientX;
-$('#box').onpointerup=e=>{if(x0===null||isScreen())return;const dx=e.clientX-x0;x0=null;poke();
- if(Math.abs(dx)>40)return act[(dx>0)!==en()?'next':'prev']();const r=e.clientX/innerWidth;if(r<.35)act[en()?'prev':'next']();else if(r>.65)act[en()?'next':'prev']()};
+/* position along the slide, which runs down the screen when the show is turned */
+const rot=()=>$('#stage').classList.contains('rot'),along=e=>rot()?e.clientY:e.clientX;
+$('#box').onpointerdown=e=>x0=along(e);
+$('#box').onpointerup=e=>{if(x0===null||isScreen())return;const dx=along(e)-x0;x0=null;poke();
+ if(Math.abs(dx)>40)return act[(dx>0)!==en()?'next':'prev']();const r=along(e)/(rot()?innerHeight:innerWidth);if(r<.35)act[en()?'prev':'next']();else if(r>.65)act[en()?'next':'prev']()};
+let ex=null;
+$('#end').onpointerdown=e=>ex=along(e);
+$('#end').onclick=e=>{if(ex===null)return;const dx=along(e)-ex;ex=null;const back=Math.abs(dx)>40&&(dx>0)===en();
+ if(isScreen())return peer()?.postMessage({cs:'key',key:back?'PageUp':'PageDown'},'*');act[back?'prev':'next']()};
 $('#black').onclick=()=>isScreen()||act.black();$('#stage').onpointermove=poke;
 /* daily readings: day buttons in a PowerPoint menu become section names like "يوم 3 كيهك" */
 const norm=t=>t.replace(/[\u064B-\u0652ـ]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/[ىئ]/g,'ي').replace(/ؤ/g,'و').replace(/ء/g,'').replace(/^ال/,'');
