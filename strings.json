@@ -196,5 +196,7 @@
 "t_sunday": ["للأحد", "Sundays"],
 "t_feast": ["عيده اليوم", "Feast today"],
 "t_difnar": ["الدفنار", "Difnar"],
-"t_adddox": ["+ ذكصولوجية", "+ Doxology"]
+"t_adddox": ["+ ذكصولوجية", "+ Doxology"],
+"t_pickdox": ["اختار ذكصولوجية", "Choose a doxology"],
+"t_showdox": ["اعرض المختار", "Show selected"]
 }
