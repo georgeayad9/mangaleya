@@ -65,6 +65,7 @@ kbd{font:inherit;font-size:.75rem;line-height:1.5;display:inline-block;min-width
 #black{position:absolute;inset:0;background:#000;display:none}
 #tools{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);display:flex;gap:6px;white-space:nowrap;transition:opacity .3s}
 #tools button{background:#333c;color:#fff;border-color:#fff3;padding:4px 14px}#tools.hide{opacity:0;pointer-events:none}
+.plist{padding:8px 0;border-bottom:1px solid var(--line)}.grow{flex:1;min-width:0}.hit{flex-wrap:nowrap}#find{width:100%}#found:empty{display:none}.today h2{margin:0 0 8px}
 </style>
 </head>
 <body>
@@ -231,7 +232,7 @@ async function keepFonts(list=[]){for(const f of list){try{const buf=unb64(f.dat
 /* a normal page downloads the file; inside the claude.ai viewer the downloads capability does it */
 async function saveFile(name,text){if(window.self===window.top){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'application/json'}));a.download=name;a.click();return true}
  const d=await window.claude?.use?.('downloads');if(!d)return false;try{await d.save({filename:name,data:text})}catch{}return true}
-async function backup(){const data={app:'mangaleya',v:1,books,folders:allFolders(),cfg,fonts:await storedFonts()};
+async function backup(){const data={app:'mangaleya',v:1,books,folders:allFolders(),cfg,fonts:await storedFonts(),service:store.get('cs.service',[])};
  const text=JSON.stringify(data);if(await saveFile(`mangaleya-backup-${iso(new Date())}.json`,text))return;
  if(await ask(`<p>${L('copyhelp')}</p><textarea style="min-height:30vh" id="j">${esc(text)}</textarea>`,L('copy')))navigator.clipboard.writeText(text).catch(()=>{})}
 const isBook=b=>b&&typeof b.title==='string'&&typeof b.text==='string';
@@ -239,7 +240,7 @@ async function restore(data){if(data?.app!=='mangaleya'||!Array.isArray(data.boo
  if(!await ask(`<p>${L('restoreq',count(data.books.length))}</p>`))return;
  for(const b of data.books){b.id=String(b.id||'b'+Date.now()+Math.random());const k=books.findIndex(x=>x.id===b.id);if(k<0)books.push(b);else books[k]=b}
  store.set('cs.folders',[...new Set([...allFolders(),...(data.folders||[])])]);await keepFonts(data.fonts);
- Object.assign(cfg,data.cfg||{});saveCfg();await saveBooks();applyUi();view='home';folder='';home();await msg(L('restored'))}
+ if(Array.isArray(data.service))saveService(data.service);Object.assign(cfg,data.cfg||{});saveCfg();await saveBooks();applyUi();view='home';folder='';home();await msg(L('restored'))}
 /* adds shipped books once; a shipped book the user never edited also follows later corrections */
 const stamp=t=>{let h=5381;for(const c of t)h=(h*33^c.codePointAt(0))>>>0;return h};
 async function seed(){if(!LIBRARY)return;const seen=store.get('cs.seeded',{});let changed=false;
@@ -308,6 +309,59 @@ function bindFolders(){document.querySelectorAll('[data-go]').forEach(b=>b.oncli
  if(!folder)return;
  $('#rf').onclick=async()=>{if(!await unlock())return;const n=await folderName(L('newname'),folder.split('/').pop());if(n){repath(folder,(parent(folder)?parent(folder)+'/':'')+n);home()}};
  $('#df').onclick=async()=>{if(await unlock()&&await ask(`<p>${L('delfolderq')}</p>`,L('delete'))){repath(folder,parent(folder));home()}}}
+/* search every book, today's books and the service list */
+const simple=t=>t.replace(/[ً-ٟـ]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').toLowerCase();
+/* a book cut at its "# " headings */
+function sections(b){const out=[];for(const l of b.text.replace(/\r/g,'').split('\n')){if(l.startsWith('# ')||!out.length)out.push({name:l.startsWith('# ')?l.slice(2).trim():'',lines:[]});out[out.length-1].lines.push(l)}
+ return out.filter(x=>x.lines.join('').trim()).map(x=>({name:x.name,text:x.lines.join('\n')}))}
+function openAt(i,n){const sl=parse(bk(i).text);book(i);present(i,sl,n)}
+const slideAt=(b,name)=>Math.max(0,parse(b.text).findIndex(x=>x.sec===name));
+function findAll(q){const want=simple(q),hits=[];for(const [i,b] of books.entries()){for(const [n,x] of parse(b.text).entries()){
+  if(simple([x.sec,...x.head,...x.ar,...x.mar,...x.cop].join(' ')).includes(want)){hits.push({i,n,b,x});if(hits.length>=50)return hits}}}return hits}
+/* Orthodox Easter for a Gregorian year (Julian computus plus 13 days, valid 1900-2099) */
+function easter(y){const d=(19*(y%19)+15)%30,e=(2*(y%4)+4*(y%7)-d+34)%7,m=Math.floor((d+e+114)/31),k=(d+e+114)%31+1;return Date.UTC(y,m-1,k+13)}
+function seasons(v){const c=coptic(v),t=Date.parse(v+'T00:00:00Z'),from=Math.round((t-easter(+v.slice(0,4)))/864e5),md=c.m*100+c.d,out=[];
+ const add=(name,...words)=>{if(!out.some(x=>x.name===name))out.push({name,words})};
+ if(c.m===4)add('كيهك','كيهك');
+ if(md>=316&&md<=428)add('صوم الميلاد','الميلاد');
+ if(md===429||md===430)add('عيد الميلاد','الميلاد');
+ if(md===511)add('عيد الغطاس','الغطاس');
+ if(md<=116&&c.m===1)add('النيروز','النيروز');
+ if(md>=117&&md<=119)add('عيد الصليب','الصليب');
+ if(from>=-69&&from<=-67)add('صوم يونان','يونان','نينوي');
+ if(from>=-55&&from<=-8)add('الصوم الكبير','الصوم الكبير');
+ if(from>=-7&&from<0)add('أسبوع الآلام','البصخه','الالام');
+ if(from>=0&&from<=49)add('الخماسين المقدسة','الخماسين','القيامه');
+ if(from>=50&&c.m>=9&&md<=1104)add('صوم الرسل','الرسل');
+ if(c.m===12&&c.d<=15)add('صوم العذراء','العذراء');
+ add(CM[c.m-1],CM[c.m-1]);return out}
+function todays(){const list=seasons(day),out=[],seen=new Set();
+ for(const t of list){const words=t.words.map(simple),has=x=>words.some(w=>simple(x).includes(w));
+  for(const [i,b] of books.entries()){const whole=has(b.title)||has(b.folder||'');
+   const hits=whole?[{i,n:0,label:b.title}]:sections(b).filter(x=>has(x.name)).map(x=>({i,n:slideAt(b,x.name),label:`${b.title} — ${x.name}`}));
+   for(const h of hits)if(!seen.has(h.label)&&out.length<8){seen.add(h.label);out.push(h)}}}
+ return {names:list.map(x=>x.name),out}}
+const service=()=>store.get('cs.service',[]).filter(e=>books.some(b=>b.id===e.b));
+const saveService=list=>store.set('cs.service',list);
+function serviceBook(){const parts=[];let font='';for(const e of service()){const b=books.find(x=>x.id===e.b),all=sections(b),text=e.s===null?b.text:all.filter(x=>x.name===e.s).map(x=>x.text).join('\n\n');
+  if(!text)continue;font=font||b.copFont||'';/* text before the first heading must not fall under the previous item */parts.push(text.startsWith('# ')?text:`# ${b.title}\n${text}`)}
+ return {title:L('service'),text:parts.join('\n\n'),copFont:font}}
+function playlist(pick=''){view='list';const list=service(),of=id=>books.find(x=>x.id===id);const chosen=of(pick)||books[0];
+ $('#app').innerHTML=`<header class="bar"><button id="back">${L('back')}</button><h1 class="name grow">${L('service')}</h1><button data-settings>${L('settings')}</button></header><div class="body">
+ <div>${list.map((e,k)=>`<div class="row plist"><b>${count(k+1)}</b><span class="grow">${esc(e.s===null?of(e.b).title:e.s||L('untitled'))}${e.s===null?'':`<small> — ${esc(of(e.b).title)}</small>`}</span><button data-up="${k}" aria-label="${L('moveup')}">↑</button><button data-down="${k}" aria-label="${L('movedown')}">↓</button><button data-rm="${k}" aria-label="${L('delete')}">×</button></div>`).join('')||`<small>${L('listempty')}</small>`}</div>
+ ${chosen?`<div class="row"><select id="pb" style="flex:1">${books.map(b=>`<option value="${esc(b.id)}" ${b===chosen?'selected':''}>${esc(b.title)}</option>`).join('')}</select><select id="ps" style="flex:1"><option value="-1">${L('wholebook')}</option>${sections(chosen).map((x,k)=>`<option value="${k}">${esc(x.name||L('untitled'))}</option>`).join('')}</select><button id="padd">${L('addlist')}</button></div>`:''}
+ <div class="row"><button class="pri" id="ppv">${L('control')}</button><button id="pshow">${L('present')}</button><button id="pclear">${L('clearlist')}</button></div></div>`;
+ const all=store.get('cs.service',[]).filter(e=>of(e.b)),keep=next=>{saveService(next);playlist($('#pb')?.value)};
+ $('#back').onclick=()=>{view='home';home()};
+ if($('#pb')){$('#pb').onchange=e=>playlist(e.target.value);$('#padd').onclick=()=>{const k=+$('#ps').value;keep([...all,{b:chosen.id,s:k<0?null:sections(chosen)[k].name}])}}
+ const swap=(a,b)=>{if(b<0||b>=all.length)return;const n=[...all];[n[a],n[b]]=[n[b],n[a]];keep(n)};
+ document.querySelectorAll('[data-up]').forEach(x=>x.onclick=()=>swap(+x.dataset.up,+x.dataset.up-1));
+ document.querySelectorAll('[data-down]').forEach(x=>x.onclick=()=>swap(+x.dataset.down,+x.dataset.down+1));
+ document.querySelectorAll('[data-rm]').forEach(x=>x.onclick=()=>keep(all.filter((_,k)=>k!==+x.dataset.rm)));
+ $('#pclear').onclick=async()=>{if(all.length&&await ask(`<p>${L('clearq')}</p>`,L('delete')))keep([])};
+ const make=()=>{const b=serviceBook();if(!parse(b.text).length){msg(L('listempty'));return false}TODAY=b;book(-1);return true};
+ $('#ppv').onclick=async()=>{if(make()&&!(multi()&&await startDual(-1)))presenter(-1)};
+ $('#pshow').onclick=()=>{if(make())present(-1,parse(TODAY.text),0)}}
 function home(){if(view!=='home')return;
  const cover=(b,i)=>`<div class="bk">${picking?`<label class="cover" style="background:${coverColor(b.title)}"><input type="checkbox" data-pick="${i}">${cross(44)}<span>${esc(b.title)}</span></label>`:`<button class="cover" data-open="${i}" style="background:${coverColor(b.title)}">${cross(44)}<span>${esc(b.title)}</span></button>`}<small>${L('slides',count(parse(b.text).length))}</small></div>`;
  const fold=f=>`<div class="bk"><button class="cover fold" data-go="${esc(f)}">${cross(36)}<span>${esc(f.split('/').pop())}</span></button><small>${L('books',count(books.filter(x=>inside(x.folder||'',f)).length))}</small></div>`;
@@ -317,14 +371,23 @@ function home(){if(view!=='home')return;
  /* at the top every folder is a shelf of its own; inside a folder its sub-folders sit on the shelf */
  const shelves=folder?shelf('',subfolders(folder).map(fold).join('')+inHere(folder)+add)
   :subfolders('').map(f=>shelf(`<button data-go="${esc(f)}">${esc(f)}</button>`,subfolders(f).map(fold).join('')+inHere(f))).join('')+shelf(subfolders('').length?L('loose'):'',inHere('')+add);
- $('#app').innerHTML=`<header class="bar">${cross(40)}<h1 class="name">${L('app')}</h1><span class="grow">${copUi()}</span><input type="date" id="rd" aria-label="${L('date')}" value="${day}"><button class="gold" id="today">${L('today')}</button>${canInstall()?`<button class="gold" id="inst">${L('install')}</button>`:''}<button data-settings>${L('settings')}</button><button id="lang">${L('switch')}</button></header>
+ const now=folder||picking?null:todays();
+ const top=now===null?'':`<input id="find" type="search" placeholder="${L('searchall')}" aria-label="${L('searchall')}"><div id="found"></div>${now.out.length?`<section class="today"><h2>${L('suggest')} <small>${esc(now.names.join('، '))}</small></h2><div class="row">${now.out.map((h,k)=>`<button data-sug="${k}">${esc(h.label)}</button>`).join('')}</div></section>`:''}`;
+ $('#app').innerHTML=`<header class="bar">${cross(40)}<h1 class="name">${L('app')}</h1><span class="grow">${copUi()}</span><input type="date" id="rd" aria-label="${L('date')}" value="${day}"><button class="gold" id="today">${L('today')}</button><button id="svc">${L('service')}${service().length?` (${count(service().length)})`:''}</button>${canInstall()?`<button class="gold" id="inst">${L('install')}</button>`:''}<button data-settings>${L('settings')}</button><button id="lang">${L('switch')}</button></header>
  <div class="body">${folder?`<div class="row crumbs"><button data-go="">${L('home')}</button>`+folder.split('/').map((n,k,p)=>`<span>‹</span><button data-go="${esc(p.slice(0,k+1).join('/'))}">${esc(n)}</button>`).join('')+'</div>':''}
+ ${top}
  ${shelves}
  ${picking?`<div class="row"><label style="flex:1">${L('moveto')}<select id="dest"><option value="">${L('home')}</option>${allFolders().map(f=>`<option value="${esc(f)}">${esc(f)}</option>`).join('')}</select></label><button class="pri" id="move">${L('move')}</button><button id="all">${L('selectall')}</button><button id="delm">${L('delete')}</button><button id="done">${L('done')}</button></div>`:
  `<div class="row"><button id="nf">${L('newfolder')}</button><button id="pick">${L('movebooks')}</button>${folder?`<button id="rf">${L('rename')}</button><button id="df">${L('delfolder')}</button>`:''}</div>`}
  <div class="row"><button id="help">${L('shortcuts')}</button></div></div>`;
  $('#help').onclick=()=>shortcuts();
  if($('#inst'))$('#inst').onclick=install;
+ $('#svc').onclick=()=>playlist();
+ document.querySelectorAll('[data-sug]').forEach(x=>x.onclick=()=>{const h=now.out[+x.dataset.sug];openAt(h.i,h.n)});
+ if($('#find'))$('#find').oninput=e=>{const q=e.target.value.trim(),box=$('#found'),hits=q.length>1?findAll(q):[];
+  box.innerHTML=hits.map((h,k)=>`<div class="row hit"><button class="item grow" data-hit="${k}"><span>${esc(first(h.x))}<small> — ${esc(h.b.title)} › ${esc(h.x.sec||L('untitled'))}</small></span></button><button data-add="${k}">${L('addlist')}</button></div>`).join('')||(q.length>1?`<small>${L('noresults')}</small>`:'');
+  box.querySelectorAll('[data-hit]').forEach(x=>x.onclick=()=>{const h=hits[+x.dataset.hit];openAt(h.i,h.n)});
+  box.querySelectorAll('[data-add]').forEach(x=>x.onclick=()=>{const h=hits[+x.dataset.add];saveService([...store.get('cs.service',[]),{b:h.b.id,s:h.x.sec}]);x.disabled=true;x.textContent=L('added');$('#svc').textContent=`${L('service')} (${count(service().length)})`})};
  $('#lang').onclick=()=>{cfg.lang=en()?'ar':'en';saveCfg();applyUi();home()};
  $('#rd').onchange=e=>{if(e.target.value){day=e.target.value;home()}};
  $('#today').onclick=()=>{const r=readingsOf(day);if(!r.count)return msg(L('noread',r.label));TODAY=r;book(-1)};
@@ -437,7 +500,7 @@ function presenter(i){view='pres';bookIdx=i;bookFont=bk(i).copFont||'';B=parse(b
  $('#help').onclick=()=>shortcuts();
  app.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{act[b.dataset.a]();b.blur()});
  const starts=B.map((x,n)=>n).filter(n=>!n||B[n-1].sec!==B[n].sec);
- const list=q=>{const hits=q?B.map((x,n)=>n).filter(n=>[B[n].sec,...B[n].head,...B[n].ar,...B[n].mar,...B[n].cop].join(' ').includes(q)).slice(0,100):starts;
+ const list=q=>{const hits=q?B.map((x,n)=>n).filter(n=>simple([B[n].sec,...B[n].head,...B[n].ar,...B[n].mar,...B[n].cop].join(' ')).includes(simple(q))).slice(0,100):starts;
   $('#list').innerHTML=hits.map(n=>`<button data-n="${n}"><span>${esc(q?first(B[n]):B[n].sec||L('untitled'))}</span><i>${n+1}</i></button>`).join('')||`<small>${L('noresults')}</small>`;
   $('#list').querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>jump(+b.dataset.n));mark()};
  $('#q').oninput=e=>list(e.target.value.trim());list('');
