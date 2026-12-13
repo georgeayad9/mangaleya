@@ -20,5 +20,5 @@ import json
 lib="null"
 if os.path.exists("library.json"):
     d=json.load(open("library.json",encoding="utf-8"))
-    lib=json.dumps({k:d.get(k,[]) for k in ("books","folders","fonts")},ensure_ascii=False).replace("<","\\u003c")
+    lib=json.dumps({k:d.get(k,[]) for k in ("books","folders","fonts")}|{"updated":d.get("updated",0)},ensure_ascii=False).replace("<","\\u003c")
 open("church-slides.html","w").write(open("src.html").read().replace("/*FONTS*/",css).replace("/*JSZIP*/",js).replace("/*LIBRARY*/null",lib).replace("/*STR*/{}",json.dumps(json.load(open("strings.json",encoding="utf-8")),ensure_ascii=False).replace("</","<\\/")))
