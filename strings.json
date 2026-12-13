@@ -128,5 +128,6 @@
 "restored": ["تمت الاستعادة.", "Restored."],
 "badbackup": ["ملف النسخة الاحتياطية غير صالح", "Not a valid backup file"],
 "selectall": ["تحديد الكل", "Select all"],
-"delmanyq": ["حذف الكتب المحددة ({0})؟", "Delete the selected books ({0})?"]
+"delmanyq": ["حذف الكتب المحددة ({0})؟", "Delete the selected books ({0})?"],
+"screensok": ["تم السماح. اضغط «عرض الشرائح» لفتح الشاشتين.", "Allowed. Press Slide Show to open both screens."]
 }
