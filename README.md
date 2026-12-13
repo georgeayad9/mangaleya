@@ -68,3 +68,5 @@
 ## English
 
 Mangaleya is a free, open-source, text-only slide presenter for Coptic Orthodox church books. It runs on projectors, smart TVs, phones, tablets and laptops, supports Arabic, Coptic and Arabized Coptic, imports PowerPoint files, has a Presenter View, and works offline once installed.
+
+
