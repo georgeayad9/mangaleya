@@ -42,6 +42,9 @@ dialog{border:1px solid var(--line);border-radius:14px;background:var(--card);co
 .wide .cols.two>.cop{grid-column:1/-1}.wide .cols.two>.mar{border-inline-start:2px solid;padding-inline-start:.4em}.cols.bold{font-weight:700}.cols>.head{grid-column:1/-1}.cols .h2{font-size:1.2em;font-weight:700;color:var(--hl)}.cols .h3{font-size:1em;font-weight:700;color:var(--hl);opacity:.85}
 .cols .li{text-align:start}.cols b{font-weight:800;color:var(--hl)}.th{--hl:#ffc000;--c2:#ffff99;--c3:#ccecff}.th.cream{--hl:#8a1f2b;--c2:#7a5200;--c3:#155a86}.th .cols{color:var(--c1,inherit)}.cols .c2{color:var(--c2)}.cols .c3{color:var(--c3)}.cols .c4{color:var(--hl)}
 .pane hr{width:100%;border:0;border-top:1px solid var(--line)}
+.publist button{width:100%;flex:none;text-align:start}.pick{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--card)}.pick summary{cursor:pointer}
+.parts{display:flex;flex-direction:column}.chk.part{display:flex;width:100%;gap:10px;padding:10px 2px;border-bottom:1px solid var(--line)}.chk.part .grow{text-align:start}.tag{background:var(--gold);color:var(--goldfg);opacity:1;border-radius:6px;padding:0 8px}.tag.day{background:var(--accent);color:#fff}
+#adddox{flex:none;background:#fff1;color:#fff;border-color:#fff5}
 .publist{max-height:45vh;overflow:auto;display:flex;flex-direction:column;align-items:flex-start;gap:10px;margin:10px 0}
 .tb{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.tb button{padding:2px 10px}#x{min-height:42vh}#prev{margin:8px 0}
 .crumbs button{padding:2px 8px}.item input{width:auto;margin-inline-end:8px}
@@ -295,7 +298,7 @@ const newsText=list=>`${L('gotnew',count(list.length))}\n${list.slice(0,12).join
 async function getNew(){const list=await checkUpdates();if(list?.length)home();msg(list===null?L('offline'):list.length?newsText(list):L('nonew'))}
 /* publishing writes library.json in the repository with a key kept on this device only */
 async function github(token,opt={},raw){const r=await fetch(`https://api.github.com/repos/${REPO}/contents/library.json${opt.method?'':'?ref=main'}`,
-  {...opt,cache:'no-store',headers:{Authorization:`Bearer ${token}`,Accept:raw?'application/vnd.github.raw+json':'application/vnd.github+json'}});
+  {...opt,cache:'no-store',headers:{Authorization:`Bearer ${token}`,Accept:raw?'application/vnd.github.raw+json':'application/vnd.github.object+json'}});
  if(!r.ok)throw r.status;return raw?r.text():r.json()}
 async function askToken(){const d=await ask(`<p>${L('tokenask')}</p><p><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">${L('tokenget')}</a></p><p><small>${L('tokenhelp',NAME)}</small></p><input type="password" id="tok" required autocomplete="off" dir="ltr">`);
  if(!d)return null;const t=$('#tok').value.trim();store.set('cs.ghtoken',t);return t}
@@ -330,7 +333,7 @@ async function install(){if(!installer)return msg(L('ioshelp'));installer.prompt
 /* settings */
 let stab='slide';
 /* rebuilds the screen under the settings, keeping the place in the presenter view */
-function redraw(){if(view==='home')home();else if(view==='list')playlist();else if(view==='pres'){const at=S[cur]?.src;presenter(bookIdx);if(at!=null)jump(at)}}
+function redraw(){if(view==='home')home();else if(view==='tas')tasbeha();else if(view==='list')playlist();else if(view==='pres'){const at=S[cur]?.src;presenter(bookIdx);if(at!=null)jump(at)}}
 function settings(){const d=$('#dlg');const opts=(list,c)=>[...list,...fonts.map(f=>[f,f])].map(([v,l])=>`<option value="${esc(v)}" ${v===c?'selected':''}>${esc(v==='auto'?L('s_auto'):({AppTajawal:'Tajawal',AppAmiri:'Amiri',AppCairo:'Cairo'})[v]&&en()?v.slice(3):l)}</option>`).join('');
  const sel=(k,label,list)=>`<label>${label}<select data-k="${k}">${opts(list,cfg[k])}</select></label>`;
  const paint=()=>{$('#s-ar').style.fontFamily=arStack();$('#s-cop').style.fontFamily=copStack();$('#s-ui').style.fontFamily=`"${cfg.ui}",sans-serif`};
@@ -423,7 +426,7 @@ function seasons(v){const c=coptic(v),t=Date.parse(v+'T00:00:00Z'),from=Math.rou
  add(CM[c.m-1],CM[c.m-1]);return out}
 function todays(){const list=seasons(day),out=[],seen=new Set();
  for(const t of list){const words=t.words.map(simple),has=x=>words.some(w=>simple(x).includes(w));
-  for(const [i,b] of books.entries()){const whole=has(b.title)||has(b.folder||'');
+  for(const [i,b] of books.entries()){if(b.id.startsWith('ts-'))continue;const whole=has(b.title)||has(b.folder||'');
    const hits=whole?[{i,n:0,label:b.title}]:sections(b).filter(x=>has(x.name)).map(x=>({i,n:slideAt(b,x.name),label:`${b.title} — ${x.name}`}));
    for(const h of hits)if(!seen.has(h.label)&&out.length<8){seen.add(h.label);out.push(h)}}}
  return {names:list.map(x=>x.name),out}}
@@ -459,7 +462,7 @@ function home(){if(view!=='home')return;
  const now=folder||picking?null:todays();
  const top=now===null?'':`<input id="find" type="search" placeholder="${L('searchall')}" aria-label="${L('searchall')}"><div id="found"></div>
  <section class="today"><div class="row between"><b>${copUi()}</b><input type="date" id="rd" aria-label="${L('date')}" value="${day}"></div><small>${esc(now.names.join('، '))}</small>
- <div class="row"><button class="gold" id="today">${L('today')}</button>${now.out.map((h,k)=>`<button data-sug="${k}">${esc(h.label)}</button>`).join('')}</div></section>`;
+ <div class="row">${hasTasbeha()?`<button class="gold" id="tas">${L('t_title')}</button>`:''}<button class="${hasTasbeha()?'':'gold'}" id="today">${L('today')}</button>${now.out.map((h,k)=>`<button data-sug="${k}">${esc(h.label)}</button>`).join('')}</div></section>`;
  const head=picking?`<header class="bar"><h1 class="name grow" id="picked">${L('selected',count(0))}</h1><button id="done">${L('done')}</button></header>`
   :`<header class="bar">${cross(40)}<h1 class="name">${L('app')}</h1><span class="grow"></span><button data-settings>${L('settings')}</button></header>`;
  $('#app').innerHTML=`${head}
@@ -475,6 +478,7 @@ if($('#svc'))$('#svc').onclick=()=>playlist();
   box.innerHTML=hits.map((h,k)=>`<div class="row hit"><button class="item grow" data-hit="${k}"><span>${esc(first(h.x))}<small> — ${esc(h.b.title)} › ${esc(h.x.sec||L('untitled'))}</small></span></button><button data-add="${k}">${L('addlist')}</button></div>`).join('')||(q.length>1?`<small>${L('noresults')}</small>`:'');
   box.querySelectorAll('[data-hit]').forEach(x=>x.onclick=()=>{const h=hits[+x.dataset.hit];openAt(h.i,h.n)});
   box.querySelectorAll('[data-add]').forEach(x=>x.onclick=()=>{const h=hits[+x.dataset.add];saveService([...store.get('cs.service',[]),{b:h.b.id,s:h.x.sec}]);x.disabled=true;x.textContent=L('added');$('#svc').textContent=`${L('service')} (${count(service().length)})`})};
+if($('#tas'))$('#tas').onclick=()=>{tas={kind:new Date().getHours()>=16?'ves':'mid',rite:null,extra:null,off:new Set()};tasbeha();scrollTo(0,0)};
 if($('#rd'))$('#rd').onchange=e=>{if(e.target.value){day=e.target.value;home()}};
 if($('#today'))$('#today').onclick=()=>{const r=readingsOf(day);if(!r.count)return msg(L('noread',r.label));TODAY=r;book(-1)};
  document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>book(+b.dataset.open));
@@ -588,7 +592,7 @@ function presenter(i){view='pres';bookIdx=i;bookFont=bk(i).copFont||'';B=parse(b
  const app=$('#app');app.className='pres';let last;
  const back=en()?'← ':'→ ',fwd=en()?' →':' ←',kb=en()?'←':'→',kf=en()?'→':'←';
  const acts=`<button class="dk" data-a="black">${L('blank')}<kbd>B</kbd></button><button class="danger" data-a="exit">${L('exit')}<kbd>Esc</kbd></button>`;
- app.innerHTML=`<nav class="toc"><div class="brand">${cross(28)}<span>${L('app')}</span></div><input id="q" placeholder="${L('search')}" aria-label="${L('search')}"><div id="list"></div></nav>
+ app.innerHTML=`<nav class="toc"><div class="brand">${cross(28)}<span>${L('app')}</span></div><input id="q" placeholder="${L('search')}" aria-label="${L('search')}"><div id="list"></div>${bk(i).tas?`<button id="adddox">${L('t_adddox')}</button>`:''}</nav>
  <div class="pmain"><div class="ptop"><button id="back">${L('back')}</button><b class="ttl">${esc(bk(i).title)}</b>
  <details class="vp drop"><summary>${L('view')}</summary><div class="menu">${langBoxes()}<div class="row between">${L('fontsize')}<span class="row"><button data-a="small">${en()?'A':'أ'}−</button><button data-a="big">${en()?'A':'أ'}+</button></span></div>
  <label class="chk"><input type="checkbox" id="sd" ${cfg.showDate?'checked':''}>${L('showdate')}</label><input type="date" id="day" aria-label="${L('date')}" value="${day}"><b id="cop"></b>
@@ -604,6 +608,9 @@ function presenter(i){view='pres';bookIdx=i;bookFont=bk(i).copFont||'';B=parse(b
   $('#list').innerHTML=hits.map(n=>`<button data-n="${n}"><span>${esc(q?first(B[n]):B[n].sec||L('untitled'))}</span><i>${n+1}</i></button>`).join('')||`<small>${L('noresults')}</small>`;
   $('#list').querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>jump(+b.dataset.n));mark()};
  $('#q').oninput=e=>list(e.target.value.trim());list('');
+ if($('#adddox'))$('#adddox').onclick=()=>{const d=$('#dlg'),blocks=tsBlocks('ts-dox').filter(x=>!/^Default/i.test(x.name));d.className='';
+  d.innerHTML=`<form method="dialog"><div class="publist">${blocks.map((x,k)=>`<button type="button" data-ins="${k}">${esc(x.name)}</button>`).join('')}</div><button>${L('cancel')}</button></form>`;d.onclose=null;d.showModal();
+  d.querySelectorAll('[data-ins]').forEach(b=>b.onclick=()=>{d.close();const at=S[cur].src;B.splice(at+1,0,...parse(blocks[+b.dataset.ins].text));starts.splice(0,starts.length,...B.map((x,n)=>n).filter(n=>!n||B[n-1].sec!==B[n].sec));refresh(true);list('');jump(at+1)})};
  bindLangs(draw);$('#day').onchange=e=>{if(e.target.value){day=e.target.value;draw()}};$('#sd').onchange=e=>{cfg.showDate=e.target.checked;saveCfg();draw()};
  $('#open').onclick=async()=>{if(multi()&&await startDual(i))return;const w=openScreen('width=960,height=540');if(!w)return msg(L('popup'));scr=w};
  $('#back').onclick=endShow;
@@ -668,6 +675,89 @@ function readingsOf(v){const c=coptic(v),month=CM[c.m-1],sunday=new Date(v+'T12:
   if(!hit.length)continue;copFont||=b.copFont||'';let first=true;for(const x of hit){out.push((first?`# ${b.title.split(' – ')[0]}\n`:'')+[...x.head,...x.ar,...x.cop.map(l=>'ق:'+l),...x.mar.map(l=>'م:'+l)].join('\n'));first=false}}
  const label=L(sunday?'r_sun':'r_day',count(want),monthName(c.m));return {title:L('r_title',label),text:out.join('\n\n'),copFont,count:out.length,label}}
 let TODAY=null;const bk=i=>i<0?TODAY:books[i];
+/* the Psalmody, put together for one day from the books whose ids start with "ts-" */
+let tas={kind:'mid',rite:null,extra:null,off:new Set()};
+const tsBook=id=>books.find(b=>b.id===id);
+const tsBlocks=id=>{const b=tsBook(id);return b?sections(b).filter(x=>x.name):[]};
+/* like norm, but keeps a leading "ال" and the hamza so section names match as written */
+const nz=t=>t.replace(/[\u064B-\u0652ـ]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/[ىئ]/g,'ي').trim();
+const hasTasbeha=()=>!!tsBook('ts-mid');
+const nextDay=v=>new Date(Date.parse(v+'T00:00:00Z')+864e5).toISOString().slice(0,10);
+/* the day the praise belongs to: an evening praise belongs to the following day */
+function tsDay(){const v=tas.kind==='ves'?nextDay(day):day,c=coptic(v),wd=new Date(v+'T12:00:00Z').getUTCDay();
+ const from=Math.round((Date.parse(v+'T00:00:00Z')-easter(+v.slice(0,4)))/864e5);
+ return {v,c,wd,from,adam:wd<=2,fifty:from>=0&&from<=49,kiahk:(tas.rite||(coptic(day).m===4&&coptic(day).d<=28?'k':'y'))==='k'}}
+/* which occasion sections belong to this date */
+function occasions({c,from}){const {m,d}=c,md=m*100+d,out=[],is=(on,re)=>{if(on)out.push(re)};
+ is(m===1&&d<=16,/نيروز/);is(m===1&&d>=17&&d<=19||md===710,/صليب/);is(md===429||md===430,/عيد الميلاد/);is(md===506,/ختان/);is(md===510,/برمون/);is(md===513,/قانا/);is(md===608,/هيكل/);
+ is(md===729,/عيد البشاره/);is(md===924,/مصر/);is(md===1213,/تجل/);is(m===12&&d<=15,/صوم السيده/);is(md===1216,/صعود جسد/);is(d===29&&m!==5&&m!==6,/تذكار البشاره/);
+ is(from===-8,/لعازر/);is(from>=0&&from<=49,/خماسين|عيد القيامه/);is(from===1,/شم النسيم/);is(from===7,/توما/);is(from===39,/عيد الصعود/);is(from>39&&from<49,/بين الصعود/);
+ is(from===49,/لعيد العنصره|حلول الروح/);is(from>49&&(m===10||m===11&&d<=4),/صوم الرسل/);return out}
+/* the feast day of each saint in the psali books, as [Coptic month, day] */
+const SAINTS={'غبريال':[4,22],'المعمدان':[1,2],'اسطفانوس':[1,15],'مارمرقس':[8,30],'مارجرجس':[8,23],'الشطبي':[11,20],'المشرقي':[5,12],'ميركوريوس':[3,25],'مارمينا':[3,15],
+ 'ابانوب':[11,24],'اباكير':[6,6],'مكسيموس':[5,17],'دميانه':[5,13],'برباره':[4,8],'مارينا':[11,23],'ابادير':[1,28],'انطونيوس':[5,22],'بولا':[6,2],'باخوميوس':[9,14],'شنوده':[11,7]};
+const feastOfSaint=(name,c)=>Object.entries(SAINTS).some(([k,[m,d]])=>nz(name).includes(k)&&m===c.m&&d===c.d);
+function choices(info){const occ=occasions(info),x=info.adam?'a':'w',match=n=>occ.some(re=>re.test(nz(n)));
+ const skip=n=>/^Default/i.test(n)||/العذراء (فى|في) (عشيه|باكر|تسبحه)|ختام/.test(nz(n));
+ const list=(id,auto)=>tsBlocks(id).filter(b=>!skip(b.name)).map((b,i)=>({key:id+'|'+i,name:b.name,text:b.text,auto:auto(b)}));
+ const saints=list('ts-ps'+x,()=>false);for(const e of saints)e.today=feastOfSaint(e.name,info.c);
+ const dox=list('ts-dox',()=>false);for(const e of dox)e.today=feastOfSaint(e.name,info.c);
+ const occD=list('ts-doxf',b=>match(b.name));feastDox(occD,info);
+ return {occP:list('ts-pf'+x,b=>match(b.name)),occD,saintP:saints,saintD:dox}}
+/* some occasion doxologies repeat under one name: the file keeps them in the order of the church year */
+function feastDox(list,{from,c}){const only=(re,i)=>{const same=list.filter(e=>re.test(nz(e.name)));if(same.length>1)same.forEach((e,k)=>e.auto=e.auto&&k===Math.min(i,same.length-1))};
+ const memorial=c.d===29&&c.m!==5&&c.m!==6&&!(from>=0&&from<=49);
+ only(/عيد القيامه/,from>=49?2:from>=39?1:from>=0?0:9);only(/عيد البشاره/,memorial?1:0);
+ if(memorial)for(const re of [/عيد الميلاد/,/عيد القيامه/,/عيد البشاره/]){const same=list.filter(e=>re.test(nz(e.name)));if(same.length)same[same.length-1].auto=true}
+ list.forEach((e,i)=>e.name=list.findIndex(x=>x.name===e.name)<i?`${e.name} (${count(list.slice(0,i+1).filter(x=>x.name===e.name).length)})`:e.name)}
+/* the parts in order; each one can be switched off */
+function praise(){const info=tsDay(),all=choices(info);if(!tas.extra)tas.extra=new Set([...all.occP,...all.occD].filter(e=>e.auto).map(e=>e.key));
+ const picked=k=>all[k].filter(e=>tas.extra.has(e.key));
+ const parts=[],add=(label,text,tag='')=>{if(text)parts.push({key:parts.length+'|'+label,label,text,tag})};
+ const extra=k=>{for(const e of picked(k))add(e.name,e.text,'opt')};
+ const difnar=()=>{const day_=tsBlocks('ts-dif'+info.c.m).filter(x=>parseInt(x.name)===info.c.d),same=day_.filter(x=>nz(x.name).includes(info.adam?'ادام':'واطس')),b=same.length?same:day_;
+  for(const x of b)add(L('t_difnar'),x.text.replace(/^# .*/,'# '+L('t_difnar')),'day')};
+ const today=()=>{const id=(info.kiahk&&tsBook('ts-k-d'+info.wd)?'ts-k-d':'ts-d')+info.wd;
+  for(const x of tsBlocks(id)){add(x.name,x.text,'day');if(nz(x.name).includes('مقدمه الدفنار'))difnar()}};
+ const base=tas.kind==='bakir'?'ts-bakir':info.kiahk?(tas.kind==='ves'?'ts-k-ves':'ts-k-mid'):tas.kind==='ves'?'ts-ves':'ts-mid';
+ for(const b of tsBlocks(base)){const n=nz(b.name);
+  if(n.startsWith('مدايح القديسين'))continue;
+  if(n==='تين ناف'&&!info.fifty)continue;
+  if(n==='تين ثينو'&&info.fifty&&!info.kiahk&&tas.kind==='mid')continue;
+  if(tas.kind==='ves'&&n.startsWith('ابانا')){extra('saintD');extra('occD');add(b.name,b.text);continue}
+  if(tas.kind==='mid'&&/ذكصولوجيات/.test(n)){if(info.kiahk)add(b.name,b.text);else for(const x of tsBlocks('ts-dox'))if(/العذراء (فى|في) تسبحه/.test(nz(x.name)))add(x.name,x.text);
+   extra('occD');extra('saintD');if(!info.kiahk)for(const x of tsBlocks('ts-dox'))if(/ختام/.test(nz(x.name)))add(x.name,x.text);continue}
+  const gospel=/القطعه/.test(n)&&/7/.test(n);
+  add(b.name,b.text,gospel?(info.wd===0?'day':'sunday'):/مديح|امدح/.test(n)?'opt':'');
+  if(tas.kind!=='bakir'&&n.startsWith('الهوس الرابع')){extra('occP');extra('saintP');today()}}
+ if(tas.kind==='bakir'){extra('occD');extra('saintD')}
+ return {info,all,parts}}
+const partOn=p=>p.tag==='sunday'?tas.off.has('+'+p.key):!tas.off.has(p.key);
+const kindName=()=>L({ves:'t_ves',mid:'t_mid',bakir:'t_bakir'}[tas.kind]);
+function praiseBook(){const {parts}=praise(),on=parts.filter(partOn);
+ return {title:kindName()+' · '+weekday(tsDay().v),text:on.map(p=>p.text).join('\n\n'),copFont:tsBook('ts-mid')?.copFont||'',tas:true,adam:tsDay().adam}}
+const weekday=v=>new Date(v+'T12:00:00Z').toLocaleDateString(en()?'en-GB':'ar-EG',{weekday:'long',timeZone:'UTC'});
+function tasbeha(){view='tas';const {info,all,parts}=praise();bookFont=tsBook('ts-mid')?.copFont||'';
+ const seg=(attr,list,now)=>`<div class="tabs">${list.map(([v,l])=>`<button data-${attr}="${v}" class="${v===now?'on':''}">${l}</button>`).join('')}</div>`;
+ const pick=(k,label)=>all[k].length?`<details class="pick" data-d="${k}" ${tas.open===k?'open':''}><summary>${label} (${count(all[k].filter(e=>tas.extra.has(e.key)).length)})</summary><div class="publist">${[...all[k]].sort((a,b)=>(b.today||b.auto||0)-(a.today||a.auto||0)).map(e=>`<label class="chk"><input type="checkbox" data-x="${esc(e.key)}" ${tas.extra.has(e.key)?'checked':''}><span>${esc(e.name)}${e.today?` <small class="tag">${L('t_feast')}</small>`:''}</span></label>`).join('')}</div></details>`:'';
+ $('#app').innerHTML=`<header class="bar"><button id="back">${L('back')}</button><h1 class="name grow">${L('t_title')}</h1></header>
+ <div class="body"><div class="row between"><b>${copUi()}</b><input type="date" id="rd" aria-label="${L('date')}" value="${day}"></div>
+ ${seg('kind',[['ves',L('t_ves')],['mid',L('t_mid')],['bakir',L('t_bakir')]],tas.kind)}${seg('rite',[['y',L('t_annual')],['k',L('t_kiahk')]],info.kiahk?'k':'y')}
+ <small>${tas.kind==='ves'?L('t_belongs',weekday(info.v)):weekday(info.v)} · ${info.adam?L('t_adam'):L('t_watos')}${info.kiahk&&!tsBook('ts-k-d'+info.wd)&&tas.kind!=='bakir'?'<br>'+L('t_nokdays'):''}</small>
+ ${pick('occP',L('t_occp'))}${tas.kind!=='bakir'?pick('saintP',L('t_saintp')):''}${pick('saintD',L('t_saintd'))}${pick('occD',L('t_occd'))}
+ <div><small>${L('t_parts')}</small><div class="parts">${parts.map((p,k)=>`<label class="chk part"><input type="checkbox" data-p="${k}" ${partOn(p)?'checked':''}><span class="grow">${esc(p.label)}</span>${p.tag==='day'?`<small class="tag day">${L('t_today')}</small>`:p.tag==='opt'?`<small class="tag">${L('t_opt')}</small>`:p.tag==='sunday'?`<small class="tag">${L('t_sunday')}</small>`:''}</label>`).join('')}</div></div></div>
+ <div class="selbar"><button class="pri grow" id="tshow">${L('present')}</button><button class="grow" id="tpv">${L('control')}</button></div>`;
+ const again=()=>{const y=scrollY;tasbeha();scrollTo(0,y)},reset=()=>{tas.extra=null;tas.off=new Set();again()};
+ $('#back').onclick=()=>{view='home';home()};
+ $('#rd').onchange=e=>{if(e.target.value){day=e.target.value;tas.rite=null;reset()}};
+ document.querySelectorAll('[data-kind]').forEach(b=>b.onclick=()=>{tas.kind=b.dataset.kind;reset()});
+ document.querySelectorAll('[data-rite]').forEach(b=>b.onclick=()=>{tas.rite=b.dataset.rite;reset()});
+ document.querySelectorAll('[data-d]').forEach(d=>d.ontoggle=()=>{if(d.open)tas.open=d.dataset.d;else if(tas.open===d.dataset.d)tas.open=null});
+ document.querySelectorAll('[data-x]').forEach(c=>c.onchange=()=>{c.checked?tas.extra.add(c.dataset.x):tas.extra.delete(c.dataset.x);tas.off=new Set();const t=c.closest('.publist').scrollTop;tas.open=c.closest('[data-d]').dataset.d;again();const l=$(`[data-d="${tas.open}"] .publist`);if(l)l.scrollTop=t});
+ document.querySelectorAll('[data-p]').forEach(c=>c.onchange=()=>{const p=parts[+c.dataset.p],k=p.tag==='sunday'?'+'+p.key:p.key,add=p.tag==='sunday'?c.checked:!c.checked;add?tas.off.add(k):tas.off.delete(k)});
+ /* the slide show must start straight from the click */
+ $('#tshow').onclick=()=>{TODAY=praiseBook();present(-1,parse(TODAY.text),0)};
+ $('#tpv').onclick=async()=>{TODAY=praiseBook();if(!(multi()&&await startDual(-1)))presenter(-1)}}
 /* PowerPoint import */
 const NS={a:'http://schemas.openxmlformats.org/drawingml/2006/main',p:'http://schemas.openxmlformats.org/presentationml/2006/main',r:'http://schemas.openxmlformats.org/officeDocument/2006/relationships',p14:'http://schemas.microsoft.com/office/powerpoint/2010/main'};
 const all=(n,ns,t)=>[...n.getElementsByTagNameNS(NS[ns],t)];
