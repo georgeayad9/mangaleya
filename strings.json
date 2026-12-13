@@ -129,7 +129,7 @@
 "badbackup": ["ملف النسخة الاحتياطية غير صالح", "Not a valid backup file"],
 "selectall": ["تحديد الكل", "Select all"],
 "delmanyq": ["حذف الكتب المحددة ({0})؟", "Delete the selected books ({0})?"],
-"screensok": ["تم السماح. اضغط «عرض الشرائح» لفتح الشاشتين.", "Allowed. Press Slide Show to open both screens."],
+"screensok": ["تم السماح. اضغط «متابعة» لفتح الشاشتين.", "Allowed. Press Continue to open both screens."],
 "service": ["قائمة الصلاة", "Service list"],
 "addlist": ["أضف للقائمة", "Add to list"],
 "added": ["تمت الإضافة", "Added"],
@@ -140,5 +140,8 @@
 "moveup": ["لأعلى", "Move up"],
 "movedown": ["لأسفل", "Move down"],
 "searchall": ["ابحث في كل الكتب", "Search all books"],
-"suggest": ["مناسب لليوم", "For today"]
+"suggest": ["مناسب لليوم", "For today"],
+"cont": ["متابعة", "Continue"],
+"screensno": ["المتصفح لم يسمح بالعرض على الشاشة الثانية. اسمح بـ «إدارة النوافذ» من إعدادات الموقع بجوار العنوان.", "The browser didn’t allow the second screen. Allow “Window management” in the site settings next to the address."],
+"onescreen": ["الكمبيوتر يرى شاشة واحدة. للعرض على البروجيكتور اضغط Win+P واختر Extend.", "Only one screen is detected. To use the projector, press Win+P and choose Extend."]
 }
