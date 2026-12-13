@@ -40,6 +40,7 @@
 "noresults": ["لا توجد نتائج", "No results"],
 "full": ["ملء الشاشة", "Full screen"],
 "exit": ["إنهاء العرض", "End Show"],
+"endslide": ["نهاية عرض الشرائح، اضغط للخروج.", "End of slide show, click to exit."],
 "popup": ["تعذر فتح نافذة عرض الشرائح. اسمح بالنوافذ المنبثقة وحاول مرة أخرى.", "Couldn’t open the slide show window. Allow pop-ups and try again."],
 "k_title": ["اختصارات لوحة المفاتيح", "Keyboard shortcuts"],
 "k_zoomin": ["تكبير حجم الخط", "Increase font size"],
