@@ -66,6 +66,22 @@ kbd{font:inherit;font-size:.75rem;line-height:1.5;display:inline-block;min-width
 #tools{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);display:flex;gap:6px;white-space:nowrap;transition:opacity .3s}
 #tools button{background:#333c;color:#fff;border-color:#fff3;padding:4px 14px}#tools.hide{opacity:0;pointer-events:none}
 .plist{padding:8px 0;border-bottom:1px solid var(--line)}.grow{flex:1;min-width:0}.hit{flex-wrap:nowrap}#find{width:100%}#found:empty{display:none}.today h2{margin:0 0 8px}
+.today{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:8px}.today input[type=date]{width:auto}.today small{display:block}
+button.gold{background:var(--gold);color:var(--goldfg);border-color:var(--gold);font-weight:700}button.danger{color:#b3261e;border-color:#b3261e}
+summary{list-style:none;cursor:pointer;font:inherit;border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:10px;padding:8px 14px;text-align:center}summary::-webkit-details-marker{display:none}
+.menu{display:flex;flex-direction:column;gap:10px;background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 30px #0004;padding:12px;width:280px;max-width:88vw;max-height:70vh;overflow:auto;text-align:start}
+.menu .btn{text-align:center}
+.fab{position:fixed;bottom:20px;inset-inline-end:18px;z-index:5}.fab summary{background:var(--accent);color:var(--on);border-color:var(--accent);font-weight:700;border-radius:30px;padding:14px 24px;font-size:1.15rem;box-shadow:0 6px 16px #0004}
+.fab .menu{position:absolute;bottom:calc(100% + 10px);inset-inline-end:0;width:220px}
+#app:not(.pres)>.body{padding-bottom:110px}
+.selbar{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;gap:8px;padding:14px;background:var(--card);border-top:1px solid var(--line)}
+.go{display:flex;flex-direction:column;gap:10px;width:100%;max-width:520px;margin:0 auto}.go button{padding:14px}.go .big{font-size:1.4rem;padding:20px}
+.vp{position:relative}.vp .menu{position:absolute;top:calc(100% + 8px);inset-inline-end:0;z-index:20}.ptop .row{flex-wrap:nowrap}.mob{display:none}
+dialog.wide form{display:flex;flex-direction:column;gap:12px}.dhead{display:flex;justify-content:space-between;align-items:center;gap:8px}.dhead h2{margin:0}
+.tabs{display:flex;gap:4px;background:var(--bg);border-radius:12px;padding:4px}.tabs button{flex:1;border-color:transparent;background:transparent}.tabs button.on{background:var(--card);font-weight:700;border-color:var(--line)}
+.pane{display:flex;flex-direction:column;gap:12px}.pane[hidden]{display:none}.pane p{margin:0}.pane .btn{text-align:center}
+@media(max-width:700px){dialog.wide{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;margin:0;border:0;border-radius:0}
+.ptop .desk{display:none}.mob{display:flex;order:2;flex-wrap:nowrap}.mob button{flex:1}.toc{order:3}.pctl{order:4}.vp .menu{position:fixed;top:64px;left:12px;right:12px;width:auto;max-width:none}}
 </style>
 </head>
 <body>
@@ -259,20 +275,34 @@ addEventListener('beforeinstallprompt',e=>{e.preventDefault();installer=e;home()
 addEventListener('appinstalled',()=>{installer=null;home()});
 async function install(){if(!installer)return msg(L('ioshelp'));installer.prompt();await installer.userChoice.catch(()=>{});installer=null;home()}
 /* settings */
+let stab='slide';
+/* rebuilds the screen under the settings, keeping the place in the presenter view */
+function redraw(){if(view==='home')home();else if(view==='list')playlist();else if(view==='pres'){const at=S[cur]?.src;presenter(bookIdx);if(at!=null)jump(at)}}
 function settings(){const d=$('#dlg');const opts=(list,c)=>[...list,...fonts.map(f=>[f,f])].map(([v,l])=>`<option value="${esc(v)}" ${v===c?'selected':''}>${esc(v==='auto'?L('s_auto'):({AppTajawal:'Tajawal',AppAmiri:'Amiri',AppCairo:'Cairo'})[v]&&en()?v.slice(3):l)}</option>`).join('');
  const sel=(k,label,list)=>`<label>${label}<select data-k="${k}">${opts(list,cfg[k])}</select></label>`;
  const paint=()=>{$('#s-ar').style.fontFamily=arStack();$('#s-cop').style.fontFamily=copStack();$('#s-ui').style.fontFamily=`"${cfg.ui}",sans-serif`};
- d.className='wide';d.innerHTML=`<form method="dialog">${sel('font',L('s_font'),FONTS)}<p class="smp" id="s-ar" dir="rtl">${L('s_sample')}</p>
+ const tab=(k,label)=>`<button type="button" data-tab="${k}" class="${stab===k?'on':''}">${label}</button>`;
+ const pane=(k,html)=>`<div class="pane" data-pane="${k}" ${stab===k?'':'hidden'}>${html}</div>`;
+ const check=(id,on,label)=>`<label class="chk"><input type="checkbox" id="${id}" ${on?'checked':''}>${label}</label>`;
+ d.className='wide';d.innerHTML=`<form method="dialog"><div class="dhead"><h2>${L('settings')}</h2><button class="pri">${L('done')}</button></div>
+ <div class="tabs">${tab('slide',L('tab_slide'))}${tab('app',L('tab_app'))}${tab('data',L('tab_data'))}</div>
+ ${pane('slide',`${sel('font',L('s_font'),FONTS)}<p class="smp" id="s-ar" dir="rtl">${L('s_sample')}</p>
  ${sel('copFont',L('s_cop'),COPTIC)}<p class="smp" id="s-cop" dir="ltr">${bookFont?'Ten;ynou `e`pswi':'Ⲧⲉⲛ ⲑⲏⲛⲟⲩ'}</p>
- ${sel('ui',L('s_ui'),FONTS)}<p class="smp" id="s-ui">${L('s_uisample')}</p>
  <label>${L('s_ratio')}<select data-k="ratio">${[['16:9','16:9'],['4:3','4:3'],['auto',L('s_fit')]].map(([v,l])=>`<option value="${v}" ${v===cfg.ratio?'selected':''}>${l}</option>`).join('')}</select></label>
- <label>${L('s_split')}<select data-k="split">${Object.entries(LEVELS).sort((a,b)=>a[0]-b[0]).map(([v,l])=>`<option value="${v}" ${+v===+cfg.split?'selected':''}>${L(l)}</option>`).join('')}</select></label>
  <label>${L('s_theme')}<select data-k="theme">${[['',L('black')],['cream',L('cream')],['blue',L('navy')]].map(([v,l])=>`<option value="${v}" ${v===cfg.theme?'selected':''}>${l}</option>`).join('')}</select></label>
+ <label>${L('s_split')}<select data-k="split">${Object.entries(LEVELS).sort((a,b)=>a[0]-b[0]).map(([v,l])=>`<option value="${v}" ${+v===+cfg.split?'selected':''}>${L(l)}</option>`).join('')}</select></label>
  <p class="row">${COLORS.map(([k,l,d])=>`<label class="chk"><input type="color" data-c="${k}" value="${cfg.colors?.[k]||d}">${L(k)}</label>`).join(' ')}<button type="button" id="rc">${L('s_reset')}</button></p>
- <p><label class="chk"><input type="checkbox" id="flip" ${cfg.flip?'checked':''}>${L('s_flip')}</label></p>
- <p class="chk"><label class="chk"><input type="checkbox" id="bold" ${cfg.bold?'checked':''}>${L('s_bold')}</label></p><p class="row">${langBoxes()}</p>
- <p class="row"><button type="button" id="bk">${L('backup')}</button><label class="btn">${L('restore')}<input type="file" id="rs" accept=".json" hidden></label><small>${L('backupnote')}</small></p>
- <div class="row"><label class="btn">${L('s_upload')}<input type="file" id="fnt" accept=".ttf,.otf,.woff,.woff2" hidden></label><button class="pri">${L('done')}</button></div></form>`;
+ <p class="row">${check('bold',cfg.bold,L('s_bold'))}</p><p class="row">${langBoxes()}</p>
+ <label class="btn">${L('s_upload')}<input type="file" id="fnt" accept=".ttf,.otf,.woff,.woff2" hidden></label>`)}
+ ${pane('app',`<label>${L('language')}<select id="lng"><option value="ar" ${en()?'':'selected'}>العربية</option><option value="en" ${en()?'selected':''}>English</option></select></label>
+ ${sel('ui',L('s_ui'),FONTS)}<p class="smp" id="s-ui">${L('s_uisample')}</p>
+ <p>${check('flip',cfg.flip,L('s_flip'))}</p>
+ <button type="button" id="help">${L('shortcuts')}</button>${canInstall()?`<button type="button" class="gold" id="inst">${L('install')}</button>`:''}`)}
+ ${pane('data',`<small>${L('backupnote')}</small><button type="button" class="pri" id="bk">${L('backup')}</button><label class="btn">${L('restore')}<input type="file" id="rs" accept=".json" hidden></label>`)}
+ </form>`;
+ d.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{stab=b.dataset.tab;d.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('on',x===b));d.querySelectorAll('[data-pane]').forEach(p=>p.hidden=p.dataset.pane!==stab)});
+ $('#help').onclick=()=>shortcuts();if($('#inst'))$('#inst').onclick=()=>{d.close();setTimeout(install,50)};
+ $('#lng').onchange=e=>{cfg.lang=e.target.value;saveCfg();applyUi();redraw();settings()};
  const changed=()=>{saveCfg();applyUi();paint();draw()};
  $('#bk').onclick=backup;
  $('#rs').onchange=async e=>{const f=e.target.files[0];if(!f)return;let data=null;try{data=JSON.parse(await f.text())}catch{}d.close();await new Promise(r=>setTimeout(r,50));if(await unlock())await restore(data)};
@@ -281,7 +311,8 @@ function settings(){const d=$('#dlg');const opts=(list,c)=>[...list,...fonts.map
  $('#fnt').onchange=async e=>{if(e.target.files[0]){await upload(e.target.files[0]);if(d.open)settings()}};
  bindLangs(()=>{document.querySelectorAll('[data-l]').forEach(c=>c.checked=cfg.langs[c.dataset.l]);draw()});
  d.onclose=()=>{d.className=''};if(!d.open)d.showModal();paint()}
-addEventListener('click',e=>{if(e.target.closest('[data-settings]'))settings()});
+addEventListener('click',e=>{if(e.target.closest('[data-settings]'))settings();
+ for(const o of document.querySelectorAll('details.drop[open]'))if(!o.contains(e.target))o.open=false},true);
 /* screens */
 let view='home';
 const langBoxes=()=>LANGS.map(([k,n])=>`<label class="chk"><input type="checkbox" data-l="${k}" ${cfg.langs[k]?'checked':''}>${L('l_'+k)}</label>`).join(' ');
@@ -302,8 +333,9 @@ function bindFolders(){document.querySelectorAll('[data-go]').forEach(b=>b.oncli
   $('#all').onclick=()=>{const on=!boxes().every(c=>c.checked);boxes().forEach(c=>c.checked=on)};
   $('#delm').onclick=async()=>{const ids=chosen();if(!ids.length||!await ask(`<p>${L('delmanyq',count(ids.length))}</p>`,L('delete')))return;
    books=books.filter((_,i)=>!ids.includes(i));saveBooks();picking=false;home()};
-  $('#move').onclick=()=>{const to=$('#dest').value;store.set('cs.folders',allFolders());
-   document.querySelectorAll('[data-pick]:checked').forEach(c=>books[+c.dataset.pick].folder=to);saveBooks();picking=false;folder=to;home()};return}
+  const tally=()=>$('#picked').textContent=L('selected',count(chosen().length));boxes().forEach(c=>c.onchange=tally);$('#all').addEventListener('click',tally);
+  $('#move').onclick=async()=>{const ids=chosen();if(!ids.length||!await ask(`<label>${L('moveto')}<select id="dest"><option value="">${L('home')}</option>${allFolders().map(f=>`<option value="${esc(f)}">${esc(f)}</option>`).join('')}</select></label>`,L('move')))return;
+   const to=$('#dest').value;store.set('cs.folders',allFolders());ids.forEach(i=>books[i].folder=to);saveBooks();picking=false;folder=to;home()};return}
  $('#pick').onclick=async()=>{if(await unlock()){picking=true;home()}};
  $('#nf').onclick=async()=>{if(!await unlock())return;const n=await folderName(L('foldername'));if(!n)return;folder=(folder?folder+'/':'')+n;store.set('cs.folders',[...new Set([...allFolders(),folder])]);home()};
  if(!folder)return;
@@ -367,30 +399,30 @@ function home(){if(view!=='home')return;
  const fold=f=>`<div class="bk"><button class="cover fold" data-go="${esc(f)}">${cross(36)}<span>${esc(f.split('/').pop())}</span></button><small>${L('books',count(books.filter(x=>inside(x.folder||'',f)).length))}</small></div>`;
  const inHere=f=>books.map((b,i)=>(b.folder||'')===f?cover(b,i):'').join('');
  const shelf=(head,items)=>`<section class="shelf">${head?`<h2>${head}</h2>`:''}<div class="books">${items||`<small>${L('empty')}</small>`}</div></section>`;
- const add=picking?'':`<div class="bk"><button class="cover add" id="new">${cross(36)}<span>${L('newbook')}</span></button></div><div class="bk"><label class="cover add"><span>${L('import')}</span><input type="file" id="imp" accept=".pptx,.json,.txt" multiple hidden></label></div>`;
  /* at the top every folder is a shelf of its own; inside a folder its sub-folders sit on the shelf */
- const shelves=folder?shelf('',subfolders(folder).map(fold).join('')+inHere(folder)+add)
-  :subfolders('').map(f=>shelf(`<button data-go="${esc(f)}">${esc(f)}</button>`,subfolders(f).map(fold).join('')+inHere(f))).join('')+shelf(subfolders('').length?L('loose'):'',inHere('')+add);
+ const shelves=folder?shelf('',subfolders(folder).map(fold).join('')+inHere(folder))
+  :subfolders('').map(f=>shelf(`<button data-go="${esc(f)}">${esc(f)}</button>`,subfolders(f).map(fold).join('')+inHere(f))).join('')+(inHere('')||!subfolders('').length?shelf(subfolders('').length?L('loose'):'',inHere('')):'');
  const now=folder||picking?null:todays();
- const top=now===null?'':`<input id="find" type="search" placeholder="${L('searchall')}" aria-label="${L('searchall')}"><div id="found"></div>${now.out.length?`<section class="today"><h2>${L('suggest')} <small>${esc(now.names.join('، '))}</small></h2><div class="row">${now.out.map((h,k)=>`<button data-sug="${k}">${esc(h.label)}</button>`).join('')}</div></section>`:''}`;
- $('#app').innerHTML=`<header class="bar">${cross(40)}<h1 class="name">${L('app')}</h1><span class="grow">${copUi()}</span><input type="date" id="rd" aria-label="${L('date')}" value="${day}"><button class="gold" id="today">${L('today')}</button><button id="svc">${L('service')}${service().length?` (${count(service().length)})`:''}</button>${canInstall()?`<button class="gold" id="inst">${L('install')}</button>`:''}<button data-settings>${L('settings')}</button><button id="lang">${L('switch')}</button></header>
+ const top=now===null?'':`<input id="find" type="search" placeholder="${L('searchall')}" aria-label="${L('searchall')}"><div id="found"></div>
+ <section class="today"><div class="row between"><b>${copUi()}</b><input type="date" id="rd" aria-label="${L('date')}" value="${day}"></div><small>${esc(now.names.join('، '))}</small>
+ <div class="row"><button class="gold" id="today">${L('today')}</button>${now.out.map((h,k)=>`<button data-sug="${k}">${esc(h.label)}</button>`).join('')}</div></section>`;
+ const head=picking?`<header class="bar"><h1 class="name grow" id="picked">${L('selected',count(0))}</h1><button id="done">${L('done')}</button></header>`
+  :`<header class="bar">${cross(40)}<h1 class="name">${L('app')}</h1><span class="grow"></span><button data-settings>${L('settings')}</button></header>`;
+ $('#app').innerHTML=`${head}
  <div class="body">${folder?`<div class="row crumbs"><button data-go="">${L('home')}</button>`+folder.split('/').map((n,k,p)=>`<span>‹</span><button data-go="${esc(p.slice(0,k+1).join('/'))}">${esc(n)}</button>`).join('')+'</div>':''}
  ${top}
  ${shelves}
- ${picking?`<div class="row"><label style="flex:1">${L('moveto')}<select id="dest"><option value="">${L('home')}</option>${allFolders().map(f=>`<option value="${esc(f)}">${esc(f)}</option>`).join('')}</select></label><button class="pri" id="move">${L('move')}</button><button id="all">${L('selectall')}</button><button id="delm">${L('delete')}</button><button id="done">${L('done')}</button></div>`:
- `<div class="row"><button id="nf">${L('newfolder')}</button><button id="pick">${L('movebooks')}</button>${folder?`<button id="rf">${L('rename')}</button><button id="df">${L('delfolder')}</button>`:''}</div>`}
- <div class="row"><button id="help">${L('shortcuts')}</button></div></div>`;
- $('#help').onclick=()=>shortcuts();
- if($('#inst'))$('#inst').onclick=install;
- $('#svc').onclick=()=>playlist();
+ ${picking?'':`<div class="row"><button class="grow" id="svc">${L('service')}${service().length?` (${count(service().length)})`:''}</button><button class="grow" id="pick">${L('pickbtn')}</button>${folder?`<button id="rf">${L('rename')}</button><button id="df">${L('delfolder')}</button>`:''}</div>`}</div>
+ ${picking?`<div class="selbar"><button class="pri grow" id="move">${L('move')}</button><button class="grow" id="all">${L('selectall')}</button><button class="grow danger" id="delm">${L('delete')}</button></div>`
+ :`<details class="fab drop"><summary class="pri">+ ${L('add')}</summary><div class="menu"><button id="new">${L('newbook')}</button><label class="btn">${L('importfile')}<input type="file" id="imp" accept=".pptx,.json,.txt" multiple hidden></label><button id="nf">${L('newfolder')}</button></div></details>`}`;
+if($('#svc'))$('#svc').onclick=()=>playlist();
  document.querySelectorAll('[data-sug]').forEach(x=>x.onclick=()=>{const h=now.out[+x.dataset.sug];openAt(h.i,h.n)});
  if($('#find'))$('#find').oninput=e=>{const q=e.target.value.trim(),box=$('#found'),hits=q.length>1?findAll(q):[];
   box.innerHTML=hits.map((h,k)=>`<div class="row hit"><button class="item grow" data-hit="${k}"><span>${esc(first(h.x))}<small> — ${esc(h.b.title)} › ${esc(h.x.sec||L('untitled'))}</small></span></button><button data-add="${k}">${L('addlist')}</button></div>`).join('')||(q.length>1?`<small>${L('noresults')}</small>`:'');
   box.querySelectorAll('[data-hit]').forEach(x=>x.onclick=()=>{const h=hits[+x.dataset.hit];openAt(h.i,h.n)});
   box.querySelectorAll('[data-add]').forEach(x=>x.onclick=()=>{const h=hits[+x.dataset.add];saveService([...store.get('cs.service',[]),{b:h.b.id,s:h.x.sec}]);x.disabled=true;x.textContent=L('added');$('#svc').textContent=`${L('service')} (${count(service().length)})`})};
- $('#lang').onclick=()=>{cfg.lang=en()?'ar':'en';saveCfg();applyUi();home()};
- $('#rd').onchange=e=>{if(e.target.value){day=e.target.value;home()}};
- $('#today').onclick=()=>{const r=readingsOf(day);if(!r.count)return msg(L('noread',r.label));TODAY=r;book(-1)};
+if($('#rd'))$('#rd').onchange=e=>{if(e.target.value){day=e.target.value;home()}};
+if($('#today'))$('#today').onclick=()=>{const r=readingsOf(day);if(!r.count)return msg(L('noread',r.label));TODAY=r;book(-1)};
  document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>book(+b.dataset.open));
  bindFolders();if(picking)return;
  $('#new').onclick=async()=>{if(await unlock()){books.push({id:'b'+Date.now(),folder,title:L('newbook'),text:`# ${L('newsec')}\n${L('typehere')}`});edit(books.length-1)}};
@@ -401,9 +433,9 @@ function home(){if(view!=='home')return;
   books.push({id:'b'+Date.now()+books.length,folder,title:b.title,text:b.text,copFont:b.copFont});if(note)notes.push(files.length>1?`${b.title}: ${note}`:note)}
   await saveBooks();home();if(notes.length)msg(notes.join('\n'))};}
 function book(i){view='book';const b=bk(i);bookFont=b.copFont||'';const sl=parse(b.text);const secs=sl.map((s,n)=>({s:s.sec,n})).filter((x,k,a)=>!k||a[k-1].s!==x.s);
- $('#app').innerHTML=`<header class="bar"><button id="back">${L('back')}</button><h1 class="name grow">${esc(b.title)}</h1><button data-settings>${L('settings')}</button><button id="ed">${L('edit')}</button></header>
- <div class="body"><div class="secs"><button class="pri item" id="pv">${L('control')}</button><button class="item" data-s="0">${L('present')}</button></div>
- <div class="secs">${secs.map(x=>`<button class="item" data-s="${x.n}">${esc(x.s||L('untitled'))}<small>${x.n+1}</small></button>`).join('')}</div></div>`;
+ $('#app').innerHTML=`<header class="bar"><button id="back">${L('back')}</button><h1 class="name grow">${esc(b.title)}</h1><button id="ed">${L('edit')}</button></header>
+ <div class="body"><div class="go"><button class="pri big" data-s="0">${L('present')}</button><button id="pv">${L('control')}</button></div>
+ <div><small>${L('sections')}</small><div class="secs">${secs.map(x=>`<button class="item" data-s="${x.n}">${esc(x.s||L('untitled'))}<small>${x.n+1}</small></button>`).join('')}</div></div></div>`;
  $('#back').onclick=()=>{view='home';if(i>=0)folder=b.folder||'';home()};if(i<0)$('#ed').hidden=true;$('#ed').onclick=async()=>{if(await unlock())edit(i)};
  $('#pv').onclick=async()=>{if(!(multi()&&await startDual(i)))presenter(i)};
  document.querySelectorAll('[data-s]').forEach(e=>e.onclick=()=>present(i,sl,+e.dataset.s))}
@@ -475,6 +507,7 @@ async function allowScreens(){if(screens)return true;let first=false;try{first=(
  try{screens=await getScreenDetails()}catch{return false}
  /* the permission prompt uses up the click, so ask for one more */
  if(first)return await ask(`<p>${L('screensok')}</p>`,L('cont'))?true:null;return true}
+const openScreen=extra=>{try{return window.open(location.href.split('#')[0]+'#screen','cs-screen',extra)}catch{return null}};
 async function startDual(i,n){const ok=await allowScreens();if(ok===null)return true;if(!ok){await msg(L('screensno'));return false}
  const all=screens.screens,ext=all.find(x=>!x.isPrimary)||all[1],here=all.find(x=>x!==ext);if(!ext||!here)return false;
  job={cs:'job',i,n,today:i<0?TODAY:null,day};
@@ -496,13 +529,17 @@ if(SCREEN)addEventListener('click',()=>{if(!document.fullscreenElement)full()});
 function presenter(i){view='pres';bookIdx=i;bookFont=bk(i).copFont||'';B=parse(bk(i).text);S=[];cur=0;black=false;if(!B.length){view='book';return msg(L('emptybook'))}
  const app=$('#app');app.className='pres';let last;
  const back=en()?'← ':'→ ',fwd=en()?' →':' ←',kb=en()?'←':'→',kf=en()?'→':'←';
+ const acts=`<button class="dk" data-a="black">${L('blank')}<kbd>B</kbd></button><button class="danger" data-a="exit">${L('exit')}<kbd>Esc</kbd></button>`;
  app.innerHTML=`<nav class="toc"><div class="brand">${cross(28)}<span>${L('app')}</span></div><input id="q" placeholder="${L('search')}" aria-label="${L('search')}"><div id="list"></div></nav>
- <div class="pmain"><div class="ptop"><button id="back">${L('back')}</button><b class="ttl">${esc(bk(i).title)}</b><button id="help">${L('shortcuts')}</button><button data-settings>${L('settings')}</button><button class="pri" id="open">${L('projector')}</button><button class="dk" data-a="black">${L('blank')}<kbd>B</kbd></button></div>
+ <div class="pmain"><div class="ptop"><button id="back">${L('back')}</button><b class="ttl">${esc(bk(i).title)}</b>
+ <details class="vp drop"><summary>${L('view')}</summary><div class="menu">${langBoxes()}<div class="row between">${L('fontsize')}<span class="row"><button data-a="small">${en()?'A':'أ'}−</button><button data-a="big">${en()?'A':'أ'}+</button></span></div>
+ <label class="chk"><input type="checkbox" id="sd" ${cfg.showDate?'checked':''}>${L('showdate')}</label><input type="date" id="day" aria-label="${L('date')}" value="${day}"><b id="cop"></b>
+ <button class="pri" id="open">${L('projector')}</button><button data-settings>${L('allsettings')}</button>${!PRESENT&&'getScreenDetails' in window&&!window.screen.isExtended?`<small>${L('onescreen')}</small>`:''}</div></details>
+ <span class="desk row">${acts}</span></div>
  <div class="nowbox"><div id="now"></div></div>
- <div class="pctl"><button data-a="prev">${back}${L('prev')}<kbd>${kb}</kbd></button><div class="nx"><small>${L('upnext')}</small><div id="nxt"></div></div><div class="info"><b id="pos" dir="ltr"></b><span class="row"><button data-a="small">${en()?'A':'أ'}−</button><button data-a="big">${en()?'A':'أ'}+</button></span></div><button data-a="next" class="pri">${L('next')}${fwd}<kbd>${kf}</kbd></button></div>
- <div class="pmore">${langBoxes()}<input type="date" id="day" aria-label="${L('date')}" value="${day}" style="width:auto"><b id="cop"></b><label class="chk"><input type="checkbox" id="sd" ${cfg.showDate?'checked':''}>${L('showdate')}</label>${!PRESENT&&'getScreenDetails' in window&&!window.screen.isExtended?`<small>${L('onescreen')}</small>`:''}</div></div>`;
+ <div class="mob row">${acts}</div>
+ <div class="pctl"><button data-a="prev">${back}${L('prev')}<kbd>${kb}</kbd></button><div class="nx"><small>${L('upnext')} · <b id="pos" dir="ltr"></b></small><div id="nxt"></div></div><button data-a="next" class="pri">${L('next')}${fwd}<kbd>${kf}</kbd></button></div></div>`;
  if(PRESENT)$('#open').hidden=true;
- $('#help').onclick=()=>shortcuts();
  app.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{act[b.dataset.a]();b.blur()});
  const starts=B.map((x,n)=>n).filter(n=>!n||B[n-1].sec!==B[n].sec);
  const list=q=>{const hits=q?B.map((x,n)=>n).filter(n=>simple([B[n].sec,...B[n].head,...B[n].ar,...B[n].mar,...B[n].cop].join(' ')).includes(simple(q))).slice(0,100):starts;
@@ -516,7 +553,7 @@ function presenter(i){view='pres';bookIdx=i;bookFont=bk(i).copFont||'';B=parse(b
 const go=n=>{cur=Math.max(0,Math.min(S.length-1,n));black=false;draw()};
 const full=()=>{if(isScreen()&&document.fullscreenElement)return;(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.())?.catch(()=>{})};
 const act={next:()=>go(cur+1),prev:()=>go(cur-1),big:()=>{cfg.scale=Math.min(1.6,cfg.scale+.1);saveCfg();draw()},small:()=>{cfg.scale=Math.max(.4,cfg.scale-.1);saveCfg();draw()},
- black:()=>{black=!black;draw()},full,exit:()=>{if(PRESENT||view==='pres'&&scr&&!scr.closed)return endShow();if(!stageOn())return;$('#stage').className='';lock?.release();if(document.fullscreenElement)document.exitFullscreen()}};
+ black:()=>{black=!black;draw()},full,exit:()=>{const o=document.querySelector('details.drop[open]');if(o){o.open=false;return}if(PRESENT||view==='pres')return endShow();if(!stageOn())return;$('#stage').className='';lock?.release();if(document.fullscreenElement)document.exitFullscreen()}};
 function poke(){if(isScreen())return;$('#tools').classList.remove('hide');clearTimeout(timer);timer=setTimeout(()=>$('#tools').classList.add('hide'),3000)}
 const KEYS={ArrowLeft:'next',ArrowDown:'next',PageDown:'next',' ':'next',MediaTrackNext:'next',ArrowRight:'prev',ArrowUp:'prev',PageUp:'prev',Backspace:'prev',MediaTrackPrevious:'prev',b:'black',B:'black','.':'black',f:'full',F:'full',F5:'full','+':'big','=':'big','-':'small',Escape:'exit'};
 /* physical B and F keys and Arabic digits, whatever language the keyboard is on */
