@@ -342,8 +342,8 @@ function book(i){view='book';const b=bk(i);bookFont=b.copFont||'';const sl=parse
  <div class="body"><div class="secs"><button class="pri item" id="pv">${L('control')}</button><button class="item" data-s="0">${L('present')}</button></div>
  <div class="secs">${secs.map(x=>`<button class="item" data-s="${x.n}">${esc(x.s||L('untitled'))}<small>${x.n+1}</small></button>`).join('')}</div></div>`;
  $('#back').onclick=()=>{view='home';if(i>=0)folder=b.folder||'';home()};if(i<0)$('#ed').hidden=true;$('#ed').onclick=async()=>{if(await unlock())edit(i)};
- $('#pv').onclick=()=>presenter(i);
- document.querySelectorAll('[data-s]').forEach(e=>e.onclick=()=>show(sl,+e.dataset.s))}
+ $('#pv').onclick=async()=>{if(!(multi()&&await startDual(i)))presenter(i)};
+ document.querySelectorAll('[data-s]').forEach(e=>e.onclick=()=>present(i,sl,+e.dataset.s))}
 /* adds or removes a markdown mark on the selected lines, keeping the ق: / م: prefix first */
 function mark_(x,kind){const v=x.value;let a=x.selectionStart,b=x.selectionEnd;
  const put=(from,to,text)=>{x.focus();x.setSelectionRange(from,to);if(!document.execCommand('insertText',false,text))x.setRangeText(text,from,to,'end');x.dispatchEvent(new Event('input'))};
@@ -400,6 +400,32 @@ function preview(){const p=$('#now');p.className='pv th '+cfg.theme;const sr=scr
 /* highlights the last entry at or before the current slide */
 function mark(){if(!S[cur])return;document.querySelector('.toc .on')?.classList.remove('on');
  const r=[...document.querySelectorAll('#list [data-n]')].filter(b=>+b.dataset.n<=S[cur].src).pop();if(r){r.classList.add('on');const l=$('#list');if(r.offsetTop<l.scrollTop)l.scrollTop=r.offsetTop;else if(r.offsetTop+r.offsetHeight>l.scrollTop+l.clientHeight)l.scrollTop=r.offsetTop+r.offsetHeight-l.clientHeight}}
+/* two screens, like PowerPoint: presenter view here, the slide show full screen on the other one */
+let screens=null,dual=false,scrFull=false,dualAt=0;
+const multi=()=>window.self===window.top&&!!window.screen.isExtended&&'getScreenDetails' in window;
+/* true: go ahead with two screens, false: not allowed, null: the user cancelled */
+async function allowScreens(){if(screens)return true;let first=false;try{first=(await navigator.permissions.query({name:'window-management'})).state!=='granted'}catch{}
+ try{screens=await getScreenDetails()}catch{return false}
+ /* the permission prompt uses up the click, so ask for one more */
+ if(first)return await ask(`<p>${L('screensok')}</p>`,L('present'))?true:null;return true}
+const openScreen=extra=>{try{return window.open(location.href.split('#')[0]+'#screen','cs-screen',extra)}catch{return null}};
+async function startDual(i,n){const ok=await allowScreens();if(ok===null)return true;if(!ok)return false;
+ const all=screens.screens,ext=all.find(x=>!x.isPrimary)||all[1],here=all.find(x=>x!==ext);if(!ext||!here)return false;
+ /* full screen first, then the window: the browser allows both from one click */
+ dualAt=Date.now();document.documentElement.requestFullscreen({screen:here}).catch(()=>{});
+ const w=openScreen(`popup,fullscreen,left=${ext.availLeft},top=${ext.availTop},width=${ext.availWidth},height=${ext.availHeight}`);
+ if(!w){await msg(L('popup'));return true}
+ if(view!=='pres')presenter(i);scr=w;dual=true;scrFull=false;if(n!=null)jump(n);return true}
+function endShow(){dual=false;try{scr?.close()}catch{}scr=null;if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
+ if(view==='pres'){$('#app').className='';book(bookIdx)}}
+async function present(i,sl,n){if(multi()&&await startDual(i,n))return;show(sl,n);document.documentElement.requestFullscreen?.()?.catch(()=>{})}
+setInterval(()=>{if(dual&&scr?.closed)endShow()},400);
+document.addEventListener('fullscreenchange',()=>{const full=!!document.fullscreenElement;
+ if(SCREEN){opener?.postMessage({cs:'fs',on:full},'*');if(full)scrFull=true;else if(scrFull)window.close();return}
+ if(full)return;if(dual){if(Date.now()-dualAt>1500)endShow()}else if(stageOn())act.exit()});
+/* if the other window is not full screen yet, the next key or click here hands it the permission */
+for(const type of ['keydown','pointerup'])addEventListener(type,e=>{if(dual&&!scrFull&&scr&&!scr.closed&&e.key!=='Escape')try{scr.postMessage({cs:'full'},{targetOrigin:'/',delegate:'fullscreen'})}catch{}},true);
+if(SCREEN)addEventListener('click',()=>{if(!document.fullscreenElement)full()});
 function presenter(i){view='pres';bookIdx=i;bookFont=bk(i).copFont||'';B=parse(bk(i).text);S=[];cur=0;black=false;if(!B.length){view='book';return msg(L('emptybook'))}
  const app=$('#app');app.className='pres';let last;
  const back=en()?'← ':'→ ',fwd=en()?' →':' ←',kb=en()?'←':'→',kf=en()?'→':'←';
@@ -416,14 +442,13 @@ function presenter(i){view='pres';bookIdx=i;bookFont=bk(i).copFont||'';B=parse(b
   $('#list').querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>jump(+b.dataset.n));mark()};
  $('#q').oninput=e=>list(e.target.value.trim());list('');
  bindLangs(draw);$('#day').onchange=e=>{if(e.target.value){day=e.target.value;draw()}};$('#sd').onchange=e=>{cfg.showDate=e.target.checked;saveCfg();draw()};
- $('#open').onclick=()=>{let w=null;try{w=window.open(location.href.split('#')[0]+'#screen','cs-screen','width=960,height=540')}catch{}
-  if(!w)return msg(L('popup'));scr=w};
- $('#back').onclick=()=>{try{scr?.close()}catch{}scr=null;app.className='';book(bookIdx)};
+ $('#open').onclick=async()=>{if(multi()&&await startDual(i))return;const w=openScreen('width=960,height=540');if(!w)return msg(L('popup'));scr=w};
+ $('#back').onclick=endShow;
  refresh(true);preview();send()}
 const go=n=>{cur=Math.max(0,Math.min(S.length-1,n));black=false;draw()};
-const full=()=>{(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.())?.catch(()=>{})};
+const full=()=>{if(dual||SCREEN&&document.fullscreenElement)return;(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.())?.catch(()=>{})};
 const act={next:()=>go(cur+1),prev:()=>go(cur-1),big:()=>{cfg.scale=Math.min(1.6,cfg.scale+.1);saveCfg();draw()},small:()=>{cfg.scale=Math.max(.4,cfg.scale-.1);saveCfg();draw()},
- black:()=>{black=!black;draw()},full,exit:()=>{if(!stageOn())return;$('#stage').className='';lock?.release();if(document.fullscreenElement)document.exitFullscreen()}};
+ black:()=>{black=!black;draw()},full,exit:()=>{if(view==='pres'&&scr&&!scr.closed)return endShow();if(!stageOn())return;$('#stage').className='';lock?.release();if(document.fullscreenElement)document.exitFullscreen()}};
 function poke(){if(SCREEN)return;$('#tools').classList.remove('hide');clearTimeout(timer);timer=setTimeout(()=>$('#tools').classList.add('hide'),3000)}
 const KEYS={ArrowLeft:'next',ArrowDown:'next',PageDown:'next',' ':'next',MediaTrackNext:'next',ArrowRight:'prev',ArrowUp:'prev',PageUp:'prev',Backspace:'prev',MediaTrackPrevious:'prev',b:'black',B:'black','.':'black',f:'full',F:'full',F5:'full','+':'big','=':'big','-':'small',Escape:'exit'};
 /* physical B and F keys and Arabic digits, whatever language the keyboard is on */
@@ -433,12 +458,13 @@ function shortcuts(){const rows=[[L('next'),[en()?'→':'←','↓','Space','Ent
 function onKey(k){if(/^\d$/.test(k)){typed+=k;return true}
  if(k==='Enter'){typed?jump(typed-1):act.next();typed='';return true}typed='';if(!!cfg.flip!==en())k={ArrowLeft:'ArrowRight',ArrowRight:'ArrowLeft'}[k]||k;const a=KEYS[k];if(a)act[a]();return !!a}
 addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const key=keyOf(e);
- if(SCREEN){if(KEYS[key]==='full'){e.preventDefault();return full()}if(key in KEYS||key==='Enter'||/^\d$/.test(key)){e.preventDefault();opener?.postMessage({cs:'key',key},'*')}return}
+ if(SCREEN){if(key==='Escape')return window.close();if(!document.fullscreenElement)full();if(KEYS[key]==='full'){e.preventDefault();return}if(key in KEYS||key==='Enter'||/^\d$/.test(key)){e.preventDefault();opener?.postMessage({cs:'key',key},'*')}return}
  if(!(stageOn()||view==='pres')||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)&&e.target.type!=='checkbox'||$('#dlg').open)return;
  if(onKey(key))e.preventDefault()});
 addEventListener('message',e=>{const m=e.data;if(!m?.cs)return;
  if(SCREEN&&e.source===opener&&m.cs==='state'){Object.assign(cfg,m.cfg);applyUi();bookFont=m.bookFont;day=m.day;black=m.black;S=[];S[m.n]=m.slide;cur=m.n;$('#stage').className='on th '+cfg.theme;drawStage()}
- else if(!SCREEN&&scr&&e.source===scr){if(m.cs==='ready'||m.cs==='size'){scrSize=m.size;draw()}if(m.cs==='key')onKey(m.key)}});
+ else if(SCREEN&&e.source===opener&&m.cs==='full')full();
+ else if(!SCREEN&&scr&&e.source===scr){if(m.cs==='fs')scrFull=m.on;if(m.cs==='ready'||m.cs==='size'){scrSize=m.size;draw()}if(m.cs==='key')onKey(m.key)}});
 $('#tools').onclick=e=>{const a=e.target.dataset.a;if(a){act[a]();e.target.blur();poke()}};
 let x0=null;
 $('#box').onpointerdown=e=>x0=e.clientX;
