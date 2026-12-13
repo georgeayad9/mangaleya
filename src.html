@@ -454,40 +454,44 @@ const jump=n=>go(S.findIndex(x=>x.src===Math.max(0,Math.min(B.length-1,n))));
 const counter=x=>`${x.src+1} / ${B.length}`+(x.parts>1?` (${x.part}/${x.parts})`:'');
 function show(sl,n){if(!sl.length)return msg(L('emptybook'));B=sl;S=[];cur=0;black=false;$('#stage').className='on th '+cfg.theme;refresh(true);cur=Math.max(0,S.findIndex(x=>x.src===Math.min(n,B.length-1)));draw();poke();
  navigator.wakeLock?.request('screen').then(l=>lock=l).catch(()=>{})}
-function drawStage(){const s=S[cur],st=$('#stage'),f=$('#frame'),r=ratio(st.clientWidth,st.clientHeight),w=Math.min(st.clientWidth,st.clientHeight*r);f.style.width=w+'px';f.style.height=w/r+'px';$('#black').style.display=black?'block':'none';$('#sec').textContent=s.sec;$('#num').textContent=SCREEN?s.count:counter(s);
+function drawStage(){const s=S[cur],st=$('#stage'),f=$('#frame'),r=ratio(st.clientWidth,st.clientHeight),w=Math.min(st.clientWidth,st.clientHeight*r);f.style.width=w+'px';f.style.height=w/r+'px';$('#black').style.display=black?'block':'none';$('#sec').textContent=s.sec;$('#num').textContent=isScreen()?s.count:counter(s);
  $('#date').textContent=cfg.showDate?copText():'';render($('#box'),s)}
 function send(){if(scr&&!scr.closed)scr.postMessage({cs:'state',bookFont,slide:{...S[cur],count:counter(S[cur])},n:cur,cfg,day,black},'*')}
-function draw(){if(!SCREEN&&B.length&&(stageOn()||view==='pres'))refresh();if(stageOn())drawStage();if(view==='pres'){preview();send()}}
+function draw(){if(isScreen()){if(S[cur])drawStage();return}if(B.length&&(stageOn()||view==='pres'))refresh();if(stageOn())drawStage();if(view==='pres'){preview();send()}}
 function preview(){const p=$('#now');p.className='pv th '+cfg.theme;const sr=scr&&!scr.closed?ratio(...scrSize):ratio(16,9);p.style.aspectRatio=$('#nxt').style.aspectRatio=sr;p.style.setProperty('--r',sr);render(p,S[cur]);p.style.opacity=black?.3:1;const q=$('#nxt');q.className='pv next th '+cfg.theme;render(q,S[cur+1]);
  $('#pos').textContent=counter(S[cur]);$('#cop').textContent=copUi();mark();}
 /* highlights the last entry at or before the current slide */
 function mark(){if(!S[cur])return;document.querySelector('.toc .on')?.classList.remove('on');
  const r=[...document.querySelectorAll('#list [data-n]')].filter(b=>+b.dataset.n<=S[cur].src).pop();if(r){r.classList.add('on');const l=$('#list');if(r.offsetTop<l.scrollTop)l.scrollTop=r.offsetTop;else if(r.offsetTop+r.offsetHeight>l.scrollTop+l.clientHeight)l.scrollTop=r.offsetTop+r.offsetHeight-l.clientHeight}}
-/* two screens, like PowerPoint: presenter view here, the slide show full screen on the other one */
-let screens=null,dual=false,scrFull=false,dualAt=0;
-const multi=()=>window.self===window.top&&!!window.screen.isExtended&&'getScreenDetails' in window;
+/* two screens, like PowerPoint. A browser gives true full screen only to the window that was clicked,
+   so this window becomes the slide show on the other display and a second window opens here as presenter view */
+const PRESENT=location.hash==='#present';
+let screens=null,mirror=null,job=null,showAt=0;
+const isScreen=()=>SCREEN||!!mirror;
+const peer=()=>SCREEN?opener:mirror;
+const multi=()=>!PRESENT&&window.self===window.top&&!!window.screen.isExtended&&'getScreenDetails' in window;
 /* true: go ahead with two screens, false: not allowed, null: the user cancelled */
 async function allowScreens(){if(screens)return true;let first=false;try{first=(await navigator.permissions.query({name:'window-management'})).state!=='granted'}catch{}
  try{screens=await getScreenDetails()}catch{return false}
  /* the permission prompt uses up the click, so ask for one more */
- if(first)return await ask(`<p>${L('screensok')}</p>`,L('present'))?true:null;return true}
-const openScreen=extra=>{try{return window.open(location.href.split('#')[0]+'#screen','cs-screen',extra)}catch{return null}};
-async function startDual(i,n){const ok=await allowScreens();if(ok===null)return true;if(!ok)return false;
+ if(first)return await ask(`<p>${L('screensok')}</p>`,L('cont'))?true:null;return true}
+async function startDual(i,n){const ok=await allowScreens();if(ok===null)return true;if(!ok){await msg(L('screensno'));return false}
  const all=screens.screens,ext=all.find(x=>!x.isPrimary)||all[1],here=all.find(x=>x!==ext);if(!ext||!here)return false;
- /* full screen first, then the window: the browser allows both from one click */
- dualAt=Date.now();document.documentElement.requestFullscreen({screen:here}).catch(()=>{});
- const w=openScreen(`popup,fullscreen,left=${ext.availLeft},top=${ext.availTop},width=${ext.availWidth},height=${ext.availHeight}`);
- if(!w){await msg(L('popup'));return true}
- if(view!=='pres')presenter(i);scr=w;dual=true;scrFull=false;if(n!=null)jump(n);return true}
-function endShow(){dual=false;try{scr?.close()}catch{}scr=null;if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
- if(view==='pres'){$('#app').className='';book(bookIdx)}}
-async function present(i,sl,n){if(multi()&&await startDual(i,n))return;show(sl,n);document.documentElement.requestFullscreen?.()?.catch(()=>{})}
-setInterval(()=>{if(dual&&scr?.closed)endShow()},400);
+ job={cs:'job',i,n,today:i<0?TODAY:null,day};
+ if(view==='pres'){try{scr?.close()}catch{}scr=null;$('#app').className='';book(i)}
+ /* full screen on the other display first, then the window: the browser allows both from one click */
+ showAt=Date.now();const full=document.documentElement.requestFullscreen({screen:ext});
+ let w=null;try{w=window.open(location.href.split('#')[0]+'#present','cs-presenter',`popup,left=${here.availLeft},top=${here.availTop},width=${here.availWidth},height=${here.availHeight}`)}catch{}
+ if(!w){full.then(()=>document.exitFullscreen()).catch(()=>{});await msg(L('popup'));return true}
+ mirror=w;S=[];B=[];cur=0;$('#stage').className='on th '+cfg.theme;$('#box').innerHTML='';$('#tools').style.display='none';
+ full.catch(async()=>{const at=job;endMirror();await msg(L('screensno'));if(at)presenter(at.i)});return true}
+function endMirror(){if(!mirror)return;try{mirror.close()}catch{}mirror=null;job=null;S=[];$('#stage').className='';$('#tools').style.display='';if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}
+function endShow(){if(PRESENT)return window.close();try{scr?.close()}catch{}scr=null;if(view==='pres'){$('#app').className='';book(bookIdx)}}
+async function present(i,sl,n){if(PRESENT){presenter(i);return jump(n)}if(multi()&&await startDual(i,n))return;show(sl,n);document.documentElement.requestFullscreen?.()?.catch(()=>{})}
+setInterval(()=>{if(mirror?.closed)endMirror()},400);
 document.addEventListener('fullscreenchange',()=>{const full=!!document.fullscreenElement;
- if(SCREEN){opener?.postMessage({cs:'fs',on:full},'*');if(full)scrFull=true;else if(scrFull)window.close();return}
- if(full)return;if(dual){if(Date.now()-dualAt>1500)endShow()}else if(stageOn())act.exit()});
-/* if the other window is not full screen yet, the next key or click here hands it the permission */
-for(const type of ['keydown','pointerup'])addEventListener(type,e=>{if(dual&&!scrFull&&scr&&!scr.closed&&e.key!=='Escape')try{scr.postMessage({cs:'full'},{targetOrigin:'/',delegate:'fullscreen'})}catch{}},true);
+ if(SCREEN){if(!full&&showAt)window.close();showAt=full?1:0;return}
+ if(full)return;if(mirror){if(Date.now()-showAt>1500)endMirror()}else if(stageOn())act.exit()});
 if(SCREEN)addEventListener('click',()=>{if(!document.fullscreenElement)full()});
 function presenter(i){view='pres';bookIdx=i;bookFont=bk(i).copFont||'';B=parse(bk(i).text);S=[];cur=0;black=false;if(!B.length){view='book';return msg(L('emptybook'))}
  const app=$('#app');app.className='pres';let last;
@@ -496,7 +500,8 @@ function presenter(i){view='pres';bookIdx=i;bookFont=bk(i).copFont||'';B=parse(b
  <div class="pmain"><div class="ptop"><button id="back">${L('back')}</button><b class="ttl">${esc(bk(i).title)}</b><button id="help">${L('shortcuts')}</button><button data-settings>${L('settings')}</button><button class="pri" id="open">${L('projector')}</button><button class="dk" data-a="black">${L('blank')}<kbd>B</kbd></button></div>
  <div class="nowbox"><div id="now"></div></div>
  <div class="pctl"><button data-a="prev">${back}${L('prev')}<kbd>${kb}</kbd></button><div class="nx"><small>${L('upnext')}</small><div id="nxt"></div></div><div class="info"><b id="pos" dir="ltr"></b><span class="row"><button data-a="small">${en()?'A':'أ'}−</button><button data-a="big">${en()?'A':'أ'}+</button></span></div><button data-a="next" class="pri">${L('next')}${fwd}<kbd>${kf}</kbd></button></div>
- <div class="pmore">${langBoxes()}<input type="date" id="day" aria-label="${L('date')}" value="${day}" style="width:auto"><b id="cop"></b><label class="chk"><input type="checkbox" id="sd" ${cfg.showDate?'checked':''}>${L('showdate')}</label></div></div>`;
+ <div class="pmore">${langBoxes()}<input type="date" id="day" aria-label="${L('date')}" value="${day}" style="width:auto"><b id="cop"></b><label class="chk"><input type="checkbox" id="sd" ${cfg.showDate?'checked':''}>${L('showdate')}</label>${!PRESENT&&'getScreenDetails' in window&&!window.screen.isExtended?`<small>${L('onescreen')}</small>`:''}</div></div>`;
+ if(PRESENT)$('#open').hidden=true;
  $('#help').onclick=()=>shortcuts();
  app.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{act[b.dataset.a]();b.blur()});
  const starts=B.map((x,n)=>n).filter(n=>!n||B[n-1].sec!==B[n].sec);
@@ -509,10 +514,10 @@ function presenter(i){view='pres';bookIdx=i;bookFont=bk(i).copFont||'';B=parse(b
  $('#back').onclick=endShow;
  refresh(true);preview();send()}
 const go=n=>{cur=Math.max(0,Math.min(S.length-1,n));black=false;draw()};
-const full=()=>{if(dual||SCREEN&&document.fullscreenElement)return;(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.())?.catch(()=>{})};
+const full=()=>{if(isScreen()&&document.fullscreenElement)return;(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.())?.catch(()=>{})};
 const act={next:()=>go(cur+1),prev:()=>go(cur-1),big:()=>{cfg.scale=Math.min(1.6,cfg.scale+.1);saveCfg();draw()},small:()=>{cfg.scale=Math.max(.4,cfg.scale-.1);saveCfg();draw()},
- black:()=>{black=!black;draw()},full,exit:()=>{if(view==='pres'&&scr&&!scr.closed)return endShow();if(!stageOn())return;$('#stage').className='';lock?.release();if(document.fullscreenElement)document.exitFullscreen()}};
-function poke(){if(SCREEN)return;$('#tools').classList.remove('hide');clearTimeout(timer);timer=setTimeout(()=>$('#tools').classList.add('hide'),3000)}
+ black:()=>{black=!black;draw()},full,exit:()=>{if(PRESENT||view==='pres'&&scr&&!scr.closed)return endShow();if(!stageOn())return;$('#stage').className='';lock?.release();if(document.fullscreenElement)document.exitFullscreen()}};
+function poke(){if(isScreen())return;$('#tools').classList.remove('hide');clearTimeout(timer);timer=setTimeout(()=>$('#tools').classList.add('hide'),3000)}
 const KEYS={ArrowLeft:'next',ArrowDown:'next',PageDown:'next',' ':'next',MediaTrackNext:'next',ArrowRight:'prev',ArrowUp:'prev',PageUp:'prev',Backspace:'prev',MediaTrackPrevious:'prev',b:'black',B:'black','.':'black',f:'full',F:'full',F5:'full','+':'big','=':'big','-':'small',Escape:'exit'};
 /* physical B and F keys and Arabic digits, whatever language the keyboard is on */
 const keyOf=e=>e.code==='KeyB'?'b':e.code==='KeyF'?'f':/^[٠-٩]$/.test(e.key)?String('٠١٢٣٤٥٦٧٨٩'.indexOf(e.key)):e.key;
@@ -521,19 +526,20 @@ function shortcuts(){const rows=[[L('next'),[en()?'→':'←','↓','Space','Ent
 function onKey(k){if(/^\d$/.test(k)){typed+=k;return true}
  if(k==='Enter'){typed?jump(typed-1):act.next();typed='';return true}typed='';if(!!cfg.flip!==en())k={ArrowLeft:'ArrowRight',ArrowRight:'ArrowLeft'}[k]||k;const a=KEYS[k];if(a)act[a]();return !!a}
 addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const key=keyOf(e);
- if(SCREEN){if(key==='Escape')return window.close();if(!document.fullscreenElement)full();if(KEYS[key]==='full'){e.preventDefault();return}if(key in KEYS||key==='Enter'||/^\d$/.test(key)){e.preventDefault();opener?.postMessage({cs:'key',key},'*')}return}
+ if(isScreen()){if(key==='Escape')return SCREEN?window.close():endMirror();if(!document.fullscreenElement)full();if(KEYS[key]==='full'){e.preventDefault();return}if(key in KEYS||key==='Enter'||/^\d$/.test(key)){e.preventDefault();peer()?.postMessage({cs:'key',key},'*')}return}
  if(!(stageOn()||view==='pres')||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)&&e.target.type!=='checkbox'||$('#dlg').open)return;
  if(onKey(key))e.preventDefault()});
-addEventListener('message',e=>{const m=e.data;if(!m?.cs)return;
- if(SCREEN&&e.source===opener&&m.cs==='state'){Object.assign(cfg,m.cfg);applyUi();bookFont=m.bookFont;day=m.day;black=m.black;S=[];S[m.n]=m.slide;cur=m.n;$('#stage').className='on th '+cfg.theme;drawStage()}
- else if(SCREEN&&e.source===opener&&m.cs==='full')full();
- else if(!SCREEN&&scr&&e.source===scr){if(m.cs==='fs')scrFull=m.on;if(m.cs==='ready'||m.cs==='size'){scrSize=m.size;draw()}if(m.cs==='key')onKey(m.key)}});
+addEventListener('message',e=>{const m=e.data;if(!m?.cs)return;const from=e.source;
+ if(PRESENT&&from===opener&&m.cs==='job'){TODAY=m.today;day=m.day;presenter(m.i);scr=opener;scrSize=m.size;if(m.n!=null)jump(m.n);else draw();return}
+ if(mirror&&from===mirror&&m.cs==='hello'){mirror.postMessage({...job,size:[innerWidth,innerHeight]},'*');return}
+ if(isScreen()&&from===peer()&&m.cs==='state'){Object.assign(cfg,m.cfg);applyUi();bookFont=m.bookFont;day=m.day;black=m.black;S=[];S[m.n]=m.slide;cur=m.n;$('#stage').className='on th '+cfg.theme;drawStage()}
+ else if(!isScreen()&&scr&&from===scr){if(m.cs==='ready'||m.cs==='size'){scrSize=m.size;draw()}if(m.cs==='key')onKey(m.key)}});
 $('#tools').onclick=e=>{const a=e.target.dataset.a;if(a){act[a]();e.target.blur();poke()}};
 let x0=null;
 $('#box').onpointerdown=e=>x0=e.clientX;
-$('#box').onpointerup=e=>{if(x0===null||SCREEN)return;const dx=e.clientX-x0;x0=null;poke();
+$('#box').onpointerup=e=>{if(x0===null||isScreen())return;const dx=e.clientX-x0;x0=null;poke();
  if(Math.abs(dx)>40)return act[(dx>0)!==en()?'next':'prev']();const r=e.clientX/innerWidth;if(r<.35)act[en()?'prev':'next']();else if(r>.65)act[en()?'next':'prev']()};
-$('#black').onclick=()=>SCREEN||act.black();$('#stage').onpointermove=poke;
+$('#black').onclick=()=>isScreen()||act.black();$('#stage').onpointermove=poke;
 /* daily readings: day buttons in a PowerPoint menu become section names like "يوم 3 كيهك" */
 const norm=t=>t.replace(/[\u064B-\u0652ـ]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/[ىئ]/g,'ي').replace(/ؤ/g,'و').replace(/ء/g,'').replace(/^ال/,'');
 const monthOf=w=>CM.findIndex(m=>norm(m)===norm(w));
@@ -599,10 +605,11 @@ async function fromPptx(file){const zip=await JSZip.loadAsync(file);const xml=as
  if(face)note+=' '+L(copFont?'copfont':'needfont',face);
  if(seg.months.length)note+=' '+L('readfound',seg.months.join('، '));
  return {text:out.join('\n'),note,copFont,months:seg.months}}
-addEventListener('resize',()=>{if(SCREEN){opener?.postMessage({cs:'size',size:[innerWidth,innerHeight]},'*');if(S[cur])drawStage()}else if(stageOn()||view==='pres')draw()});
-document.fonts.addEventListener('loadingdone',()=>{if(SCREEN){if(S[cur])drawStage()}else if(stageOn()||view==='pres')draw()});
+addEventListener('resize',()=>{if(isScreen()){peer()?.postMessage({cs:'size',size:[innerWidth,innerHeight]},'*');if(S[cur])drawStage()}else if(stageOn()||view==='pres')draw()});
+document.fonts.addEventListener('loadingdone',()=>{if(isScreen()){if(S[cur])drawStage()}else if(stageOn()||view==='pres')draw()});
 applyUi();
 if(SCREEN){$('#tools').style.display='none';$('#app').hidden=true;$('#stage').className='on th';view='screen';loadFonts().then(()=>opener?.postMessage({cs:'ready',size:[innerWidth,innerHeight]},'*'))}
+else if(PRESENT){loadBooks().then(()=>{loadFonts();opener?.postMessage({cs:'hello'},'*')});document.fonts.forEach(f=>f.load().catch(()=>{}))}
 else{navigator.storage?.persist?.().catch(()=>{});loadBooks().then(seed).then(()=>{home();loadFonts()});document.fonts.forEach(f=>f.load().catch(()=>{}))}
 if(window.self===window.top&&location.protocol==='https:'&&'serviceWorker' in navigator){
  for(const [rel,href] of [['manifest','manifest.webmanifest'],['apple-touch-icon','icon-180.png']]){const l=document.createElement('link');l.rel=rel;l.href=href;document.head.append(l)}
