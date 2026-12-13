@@ -41,6 +41,8 @@ dialog{border:1px solid var(--line);border-radius:14px;background:var(--card);co
 .cols{direction:rtl;width:100%;display:grid;gap:.25em .8em;grid-template-columns:minmax(0,1fr)}.wide .cols.two{grid-template-columns:repeat(2,minmax(0,1fr))}
 .wide .cols.two>.cop{grid-column:1/-1}.wide .cols.two>.mar{border-inline-start:2px solid;padding-inline-start:.4em}.cols.bold{font-weight:700}.cols>.head{grid-column:1/-1}.cols .h2{font-size:1.2em;font-weight:700;color:var(--hl)}.cols .h3{font-size:1em;font-weight:700;color:var(--hl);opacity:.85}
 .cols .li{text-align:start}.cols b{font-weight:800;color:var(--hl)}.th{--hl:#ffc000;--c2:#ffff99;--c3:#ccecff}.th.cream{--hl:#8a1f2b;--c2:#7a5200;--c3:#155a86}.th .cols{color:var(--c1,inherit)}.cols .c2{color:var(--c2)}.cols .c3{color:var(--c3)}.cols .c4{color:var(--hl)}
+.pane hr{width:100%;border:0;border-top:1px solid var(--line)}
+.publist{max-height:45vh;overflow:auto;display:flex;flex-direction:column;align-items:flex-start;gap:10px;margin:10px 0}
 .tb{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.tb button{padding:2px 10px}#x{min-height:42vh}#prev{margin:8px 0}
 .crumbs button{padding:2px 8px}.item input{width:auto;margin-inline-end:8px}
 .cols>div{text-align:center;white-space:pre-wrap;line-height:1.45;overflow-wrap:break-word}.cols>.ar,.cols>.mar{text-align:start}.cols.one>div{text-align:center}
@@ -262,15 +264,61 @@ async function restore(data){if(data?.app!=='mangaleya'||!Array.isArray(data.boo
  for(const b of data.books){b.id=String(b.id||'b'+Date.now()+Math.random());const k=books.findIndex(x=>x.id===b.id);if(k<0)books.push(b);else books[k]=b}
  store.set('cs.folders',[...new Set([...allFolders(),...(data.folders||[])])]);await keepFonts(data.fonts);
  if(Array.isArray(data.service))saveService(data.service);Object.assign(cfg,data.cfg||{});saveCfg();await saveBooks();applyUi();view='home';folder='';home();await msg(L('restored'))}
-/* adds shipped books once; a shipped book the user never edited also follows later corrections */
+/* published books: library.json in the repository. A book is added once; one the reader never edited
+   also follows later corrections; one the reader deleted stays deleted */
 const stamp=t=>{let h=5381;for(const c of t)h=(h*33^c.codePointAt(0))>>>0;return h};
-async function seed(){if(!LIBRARY)return;const seen=store.get('cs.seeded',{});let changed=false;
- for(const b of LIBRARY.books){const now=stamp(b.text),k=books.findIndex(x=>x.id===b.id);
-  if(!(b.id in seen)){if(k<0){books.push({...b});changed=true}}else if(k>=0&&seen[b.id]!==now&&stamp(books[k].text)===seen[b.id]){books[k]={...books[k],text:b.text,title:b.title,copFont:b.copFont};changed=true}
-  seen[b.id]=now}
- if(!store.get('cs.libfonts')){await keepFonts(LIBRARY.fonts);store.set('cs.libfonts',1)}
- if(changed){store.set('cs.folders',[...new Set([...allFolders(),...(LIBRARY.folders||[])])]);await saveBooks()}
- store.set('cs.seeded',seen)}
+function remember(list,updated){const seen=store.get('cs.seeded',{}),meta=store.get('cs.meta',{});
+ for(const b of list){seen[b.id]=stamp(b.text);meta[b.id]={t:b.title,f:b.folder||''}}
+ store.set('cs.seeded',seen);store.set('cs.meta',meta);store.set('cs.libver',updated||0)}
+/* returns the titles that were added or changed */
+async function applyLibrary(lib){const none=[];if(!lib?.books?.every(isBook)||(lib.updated||0)<store.get('cs.libver',0))return none;
+ const seen=store.get('cs.seeded',{}),meta=store.get('cs.meta',{}),done=[],folders=[];
+ for(const b of lib.books){const k=books.findIndex(x=>x.id===b.id);
+  if(!(b.id in seen)){if(k<0){books.push({...b});done.push(b.title);folders.push(b.folder)}continue}
+  if(k<0)continue;const old=books[k],nb={...old},m=meta[b.id];
+  if(seen[b.id]!==stamp(b.text)&&stamp(old.text)===seen[b.id]){nb.text=b.text;nb.copFont=b.copFont}
+  if(m&&b.title!==m.t&&old.title===m.t)nb.title=b.title;
+  if(m&&(b.folder||'')!==m.f&&(old.folder||'')===m.f){nb.folder=b.folder;folders.push(b.folder)}
+  if(['text','title','folder','copFont'].some(x=>nb[x]!==old[x])){books[k]=nb;done.push(nb.title)}}
+ const have=store.get('cs.libfontnames',[]),fresh=(lib.fonts||[]).filter(f=>!have.includes(f.name));
+ if(fresh.length){await keepFonts(fresh);store.set('cs.libfontnames',[...have,...fresh.map(f=>f.name)])}
+ if(done.length){store.set('cs.folders',[...new Set([...allFolders(),...folders.filter(Boolean)])]);await saveBooks()}
+ remember(lib.books,lib.updated);return done}
+const seed=async()=>{if(LIBRARY)await applyLibrary(LIBRARY)};
+const REPO=location.hostname.endsWith('.github.io')?location.hostname.split('.')[0]+'/'+location.pathname.split('/')[1]:'georgeayad9/mangaleya';
+const [OWNER,NAME]=REPO.split('/');
+const libUrl=()=>location.protocol.startsWith('http')?'library.json':`https://${OWNER}.github.io/${NAME}/library.json`;
+const fetchLib=async()=>{const r=await fetch(libUrl(),{cache:'no-cache'});if(!r.ok)throw r.status;return r.json()};
+/* null when the site cannot be reached */
+async function checkUpdates(){try{return await applyLibrary(await fetchLib())}catch{return null}}
+const newsText=list=>`${L('gotnew',count(list.length))}\n${list.slice(0,12).join('\n')}${list.length>12?'\n…':''}`;
+async function getNew(){const list=await checkUpdates();if(list?.length)home();msg(list===null?L('offline'):list.length?newsText(list):L('nonew'))}
+/* publishing writes library.json in the repository with a key kept on this device only */
+async function github(token,opt={},raw){const r=await fetch(`https://api.github.com/repos/${REPO}/contents/library.json${opt.method?'':'?ref=main'}`,
+  {...opt,cache:'no-store',headers:{Authorization:`Bearer ${token}`,Accept:raw?'application/vnd.github.raw+json':'application/vnd.github+json'}});
+ if(!r.ok)throw r.status;return raw?r.text():r.json()}
+async function askToken(){const d=await ask(`<p>${L('tokenask')}</p><p><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">${L('tokenget')}</a></p><p><small>${L('tokenhelp',NAME)}</small></p><input type="password" id="tok" required autocomplete="off" dir="ltr">`);
+ if(!d)return null;const t=$('#tok').value.trim();store.set('cs.ghtoken',t);return t}
+async function publish(toFile){if(!await unlock())return;
+ let token=store.get('cs.ghtoken',null),sha,cat;if(!toFile&&!token&&!(token=await askToken()))return;
+ const failed=async e=>{if([401,403,404].includes(e)){store.set('cs.ghtoken',null);return msg(L('tokenbad'))}return msg(typeof e==='number'?L('pubfail',e):L('offline'))};
+ try{if(toFile)cat=await fetchLib().catch(()=>LIBRARY||{books:[]});
+  else{sha=(await github(token)).sha;cat=JSON.parse(await github(token,{},true))}}catch(e){return failed(e)}
+ await applyLibrary(cat);
+ const published=new Map(cat.books.map(b=>[b.id,b]));
+ const list=[...books,...cat.books.filter(b=>!books.some(x=>x.id===b.id))];
+ const state=b=>{const o=published.get(b.id);return !o?L('pubnew'):['text','title','folder','copFont'].some(x=>(o[x]||'')!==(b[x]||''))?L('pubchanged'):''};
+ const asking=ask(`<p>${L('pubnote')}</p><div class="publist">${list.map((b,k)=>`<label class="chk"><input type="checkbox" data-pb="${k}" ${published.has(b.id)?'checked':''}><span>${esc(b.title)} <small>${state(b)}</small></span></label>`).join('')}</div>${toFile?'':`<button type="button" id="tk">${L('tokenchange')}</button>`}`,L(toFile?'pubfile':'pubgo'));
+ if($('#tk'))$('#tk').onclick=async()=>{$('#dlg').close();await new Promise(r=>setTimeout(r,50));if(await askToken())publish()};
+ const d=await asking;if(!d)return;
+ const chosen=[...d.querySelectorAll('[data-pb]:checked')].map(x=>list[+x.dataset.pb]).map(({id,title,folder,text,copFont})=>({id,title,folder:folder||'',text,copFont}));
+ const used=new Set(chosen.map(b=>b.copFont)),kept=cat.fonts||[];
+ const lib={app:'mangaleya',v:1,updated:Date.now(),books:chosen,folders:[...new Set(chosen.map(b=>b.folder).filter(Boolean))],
+  fonts:[...kept,...(await storedFonts()).filter(f=>used.has(f.name)&&!kept.some(x=>x.name===f.name))]};
+ const text=JSON.stringify(lib,null,1);
+ if(toFile){await saveFile('library.json',text);return msg(L('pubsaved'))}
+ try{await github(token,{method:'PUT',body:JSON.stringify({message:`Publish ${chosen.length} books`,content:b64(new TextEncoder().encode(text)),sha,branch:'main'})})}catch(e){return failed(e)}
+ remember(chosen,lib.updated);msg(L('pubdone'))}
 /* install as an app */
 let installer=null;
 const installed=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
@@ -303,13 +351,14 @@ function settings(){const d=$('#dlg');const opts=(list,c)=>[...list,...fonts.map
  ${sel('ui',L('s_ui'),FONTS)}<p class="smp" id="s-ui">${L('s_uisample')}</p>
  <p>${check('flip',cfg.flip,L('s_flip'))}</p>
  <button type="button" id="help">${L('shortcuts')}</button>${canInstall()?`<button type="button" class="gold" id="inst">${L('install')}</button>`:''}`)}
- ${pane('data',`<small>${L('backupnote')}</small><button type="button" class="pri" id="bk">${L('backup')}</button><label class="btn">${L('restore')}<input type="file" id="rs" accept=".json" hidden></label>`)}
+ ${pane('data',`<small>${L('backupnote')}</small><button type="button" class="pri" id="bk">${L('backup')}</button><label class="btn">${L('restore')}<input type="file" id="rs" accept=".json" hidden></label><hr><small>${L('pubhead')}</small><button type="button" class="pri" id="pub">${L('publish')}</button><button type="button" id="pubf">${L('pubfile')}</button>`)}
  </form>`;
  d.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{stab=b.dataset.tab;d.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('on',x===b));d.querySelectorAll('[data-pane]').forEach(p=>p.hidden=p.dataset.pane!==stab)});
  $('#help').onclick=()=>shortcuts();if($('#inst'))$('#inst').onclick=()=>{d.close();setTimeout(install,50)};
  $('#lng').onchange=e=>{cfg.lang=e.target.value;saveCfg();applyUi();redraw();settings()};
  const changed=()=>{saveCfg();applyUi();paint();draw()};
  $('#bk').onclick=backup;
+ for(const [id,file] of [['#pub',false],['#pubf',true]])$(id).onclick=()=>{d.close();setTimeout(()=>publish(file),50)};
  $('#rs').onchange=async e=>{const f=e.target.files[0];if(!f)return;let data=null;try{data=JSON.parse(await f.text())}catch{}d.close();await new Promise(r=>setTimeout(r,50));if(await unlock())await restore(data)};
  d.querySelectorAll('[data-c]').forEach(e=>e.oninput=()=>{(cfg.colors??={})[e.dataset.c]=e.value;changed()});$('#rc').onclick=()=>{cfg.colors={};changed();settings()};
  d.querySelectorAll('[data-k]').forEach(e=>e.onchange=()=>{cfg[e.dataset.k]=e.value;changed()});$('#flip').onchange=e=>{cfg.flip=e.target.checked;changed()};$('#bold').onchange=e=>{cfg.bold=e.target.checked;changed()};
@@ -419,7 +468,7 @@ function home(){if(view!=='home')return;
  ${shelves}
  ${picking?'':`<div class="row"><button class="grow" id="svc">${L('service')}${service().length?` (${count(service().length)})`:''}</button><button class="grow" id="pick">${L('pickbtn')}</button>${folder?`<button id="rf">${L('rename')}</button><button id="df">${L('delfolder')}</button>`:''}</div>`}</div>
  ${picking?`<div class="selbar"><button class="pri grow" id="move">${L('move')}</button><button class="grow" id="all">${L('selectall')}</button><button class="grow danger" id="delm">${L('delete')}</button></div>`
- :`<details class="fab drop"><summary class="pri">+ ${L('add')}</summary><div class="menu"><button id="new">${L('newbook')}</button><label class="btn">${L('importfile')}<input type="file" id="imp" accept=".pptx,.json,.txt" multiple hidden></label><button id="nf">${L('newfolder')}</button></div></details>`}`;
+ :`<details class="fab drop"><summary class="pri">+ ${L('add')}</summary><div class="menu"><button id="get">${L('getnew')}</button><button id="new">${L('newbook')}</button><label class="btn">${L('importfile')}<input type="file" id="imp" accept=".pptx,.json,.txt" multiple hidden></label><button id="nf">${L('newfolder')}</button></div></details>`}`;
 if($('#svc'))$('#svc').onclick=()=>playlist();
  document.querySelectorAll('[data-sug]').forEach(x=>x.onclick=()=>{const h=now.out[+x.dataset.sug];openAt(h.i,h.n)});
  if($('#find'))$('#find').oninput=e=>{const q=e.target.value.trim(),box=$('#found'),hits=q.length>1?findAll(q):[];
@@ -430,6 +479,7 @@ if($('#rd'))$('#rd').onchange=e=>{if(e.target.value){day=e.target.value;home()}}
 if($('#today'))$('#today').onclick=()=>{const r=readingsOf(day);if(!r.count)return msg(L('noread',r.label));TODAY=r;book(-1)};
  document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>book(+b.dataset.open));
  bindFolders();if(picking)return;
+ $('#get').onclick=getNew;
  $('#new').onclick=async()=>{if(await unlock()){books.push({id:'b'+Date.now(),folder,title:L('newbook'),text:`# ${L('newsec')}\n${L('typehere')}`});edit(books.length-1)}};
  $('#imp').onchange=async e=>{const files=[...e.target.files];if(!files.length||!await unlock())return;const notes=[];
   for(const f of files){let b,note='';const t=/\.pptx$/i.test(f.name)?'':await f.text();
@@ -662,7 +712,8 @@ document.fonts.addEventListener('loadingdone',()=>{if(isScreen()){if(S[cur])draw
 applyUi();
 if(SCREEN){$('#tools').style.display='none';$('#app').hidden=true;$('#stage').className='on th';view='screen';loadFonts().then(()=>opener?.postMessage({cs:'ready',size:[innerWidth,innerHeight]},'*'))}
 else if(PRESENT){loadBooks().then(()=>{loadFonts();opener?.postMessage({cs:'hello'},'*')});document.fonts.forEach(f=>f.load().catch(()=>{}))}
-else{navigator.storage?.persist?.().catch(()=>{});loadBooks().then(seed).then(()=>{home();loadFonts()});document.fonts.forEach(f=>f.load().catch(()=>{}))}
+else{navigator.storage?.persist?.().catch(()=>{});loadBooks().then(seed).then(()=>{home();loadFonts();return checkUpdates()}).then(list=>{if(!list?.length)return;
+ if(view==='home'){home();if(!$('#dlg').open&&!stageOn())msg(newsText(list))}});document.fonts.forEach(f=>f.load().catch(()=>{}))}
 if(window.self===window.top&&location.protocol==='https:'&&'serviceWorker' in navigator){
  for(const [rel,href] of [['manifest','manifest.webmanifest'],['apple-touch-icon','icon-180.png']]){const l=document.createElement('link');l.rel=rel;l.href=href;document.head.append(l)}
  navigator.serviceWorker.register('sw.js').catch(()=>{})}
