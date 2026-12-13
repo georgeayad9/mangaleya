@@ -44,6 +44,10 @@ dialog{border:1px solid var(--line);border-radius:14px;background:var(--card);co
 .pane hr{width:100%;border:0;border-top:1px solid var(--line)}
 .publist button{width:100%;flex:none;text-align:start}.pick{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--card)}.pick summary{cursor:pointer}
 .parts{display:flex;flex-direction:column}.chk.part{display:flex;width:100%;gap:10px;padding:10px 2px;border-bottom:1px solid var(--line)}.chk.part .grow{text-align:start}.tag{background:var(--gold);color:var(--goldfg);opacity:1;border-radius:6px;padding:0 8px}.tag.day{background:var(--accent);color:#fff}
+#app .nowbox{position:relative}
+.doxbtn{position:absolute;left:50%;bottom:14%;transform:translateX(-50%);z-index:3;background:#e8c36a;color:#0f3b38;border:0;border-radius:12px;padding:.7em 1.4em;font-weight:700;white-space:nowrap}.doxbtn[hidden]{display:none}
+#dlg.doxlist .publist{max-height:50vh;overflow:auto;display:flex;flex-direction:column;gap:.5em;margin-bottom:1em}
+#dlg.turned{position:fixed;inset:auto;left:50%;top:50%;margin:0;transform:translate(-50%,-50%) rotate(90deg);width:70vh;max-width:70vh;max-height:92vw;overflow:auto}#dlg.turned .publist{max-height:44vw}
 #adddox{flex:none;background:#fff1;color:#fff;border-color:#fff5}
 .publist{max-height:45vh;overflow:auto;display:flex;flex-direction:column;align-items:flex-start;gap:10px;margin:10px 0}
 .tb{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.tb button{padding:2px 10px}#x{min-height:42vh}#prev{margin:8px 0}
@@ -100,6 +104,7 @@ dialog.wide form{display:flex;flex-direction:column;gap:12px}.dhead{display:flex
  <div id="box"></div></div>
  <div id="black"></div>
  <div id="end"></div>
+ <button id="doxbtn" class="doxbtn" hidden></button>
  <div id="tools"><button data-a="prev">→ السابق</button><button data-a="next">التالي ←</button><button data-a="small">أ−</button><button data-a="big">أ+</button><button data-a="black">إخفاء</button><button data-a="full">ملء الشاشة</button><button data-a="exit">خروج</button></div>
 </div>
 <dialog id="dlg"></dialog>
@@ -197,6 +202,7 @@ const saveCfg=()=>store.set('cs.cfg',cfg);
 /* "# " = section, blank line = new slide, "ق:" Coptic, "م:" Arabized Coptic */
 function parse(t){const out=[];let sec='',cur=null;const flush=()=>{if(cur)out.push(cur);cur=null};
  for(const l of t.replace(/\r/g,'').split('\n')){if(l.startsWith('# ')){flush();sec=l.slice(2).trim()}else if(!l.trim()||l.trim()==='---')flush();else{cur??={sec,head:[],ar:[],cop:[],mar:[]};
+  if(l==='{dox}'){cur.dox=1;cur.ar.push('الذكصولوجيات');continue}
   if(/^#{2,3} /.test(l)){cur.head.push(l);continue}
   const m=l.match(/^\s*(ق|م):\s?(.*)$/);if(m)cur[m[1]==='ق'?'cop':'mar'].push(m[2]);else cur.ar.push(l)}}flush();return out}
 const plain=t=>t.replace(/^>{1,3}\s+/,'').replace(/^(#{2,3}|[-•]|\d+\.)\s+/,'').replace(/\*\*/g,'');
@@ -543,17 +549,26 @@ const slideRatio=()=>view==='pres'?(scr&&!scr.closed?ratio(...scrSize):ratio(16,
 /* re-split only when something that changes the layout changes, keeping the same place */
 function refresh(force){const key=JSON.stringify([slideRatio().toFixed(2),cfg.split,cfg.font,cfg.copFont,bookFont,cfg.bold,cfg.langs,day]);if(!force&&key===splitKey)return;splitKey=key;
  const at=S[cur]?.src??0,part=S[cur]?.part??1;S=expand(B,slideRatio());const i=S.findIndex(x=>x.src===at);cur=Math.max(0,i+Math.min(part,S[i]?.parts??1)-1)}
+let relist=null;
+const atDox=()=>!over&&!black&&!!B[S[cur]?.src]?.dox;
+/* on the chooser slide the doxologies go in before it, so the show comes back to it when they end */
+function pickDox(){const here=S[cur]?.src??0,at=B[here]?.dox?here:here+1,d=$('#dlg');
+ const blocks=[...tsBlocks('ts-dox').filter(x=>!/^Default/i.test(x.name)&&!/العذراء|ختام/.test(x.name)),...tsBlocks('ts-doxf').filter(x=>!/^Default/i.test(x.name))];
+ d.className=stageOn()&&$('#stage').classList.contains('rot')?'doxlist turned':'doxlist';
+ d.innerHTML=`<form method="dialog"><h2>${L('t_pickdox')}</h2><div class="publist">${blocks.map((x,k)=>`<label class="chk"><input type="checkbox" value="${k}"> ${esc(x.name)}</label>`).join('')}</div><div class="row"><button class="pri" value="go">${L('t_showdox')}</button><button value="no">${L('cancel')}</button></div></form>`;
+ d.returnValue='';d.onclose=()=>{d.onclose=null;const picked=[...d.querySelectorAll('input:checked')].map(x=>blocks[+x.value]);d.className='';if(d.returnValue!=='go'||!picked.length)return;
+  B.splice(at,0,...picked.flatMap(x=>parse(x.text)));refresh(true);if(view==='pres')relist?.();jump(at)};d.showModal()}
 const jump=n=>go(S.findIndex(x=>x.src===Math.max(0,Math.min(B.length-1,n))));
 const counter=x=>`${x.src+1} / ${B.length}`+(x.parts>1?` (${x.part}/${x.parts})`:'');
-function show(sl,n){if(!sl.length)return msg(L('emptybook'));B=sl;S=[];cur=0;black=false;over=false;$('#stage').className='on th '+cfg.theme;refresh(true);cur=Math.max(0,S.findIndex(x=>x.src===Math.min(n,B.length-1)));draw();poke();
+function show(sl,n){if(!sl.length)return msg(L('emptybook'));B=sl;S=[];cur=0;black=false;over=false;$('#stage').className='on th '+cfg.theme;$('#doxbtn').textContent=L('t_pickdox');refresh(true);cur=Math.max(0,S.findIndex(x=>x.src===Math.min(n,B.length-1)));draw();poke();
  navigator.wakeLock?.request('screen').then(l=>lock=l).catch(()=>{})}
-function drawStage(){const s=S[cur],st=$('#stage');st.classList.toggle('rot',turn());$('#end').style.display=over?'flex':'none';$('#end').textContent=L('endslide');const f=$('#frame'),r=ratio(st.clientWidth,st.clientHeight),w=Math.min(st.clientWidth,st.clientHeight*r);f.style.width=w+'px';f.style.height=w/r+'px';$('#black').style.display=black?'block':'none';$('#sec').textContent=s.sec;$('#num').textContent=isScreen()?s.count:counter(s);
+function drawStage(){const s=S[cur],st=$('#stage');$('#doxbtn').hidden=isScreen()||!atDox();st.classList.toggle('rot',turn());$('#end').style.display=over?'flex':'none';$('#end').textContent=L('endslide');const f=$('#frame'),r=ratio(st.clientWidth,st.clientHeight),w=Math.min(st.clientWidth,st.clientHeight*r);f.style.width=w+'px';f.style.height=w/r+'px';$('#black').style.display=black?'block':'none';$('#sec').textContent=s.sec;$('#num').textContent=isScreen()?s.count:counter(s);
  $('#date').textContent=cfg.showDate?copText():'';render($('#box'),s)}
 function send(){if(scr&&!scr.closed)scr.postMessage({cs:'state',bookFont,slide:{...S[cur],count:counter(S[cur])},n:cur,cfg,day,black,over},'*')}
 function draw(){if(isScreen()){if(S[cur])drawStage();return}if(B.length&&(stageOn()||view==='pres'))refresh();if(stageOn())drawStage();if(view==='pres'){preview();send()}}
 function preview(){const p=$('#now');p.className='pv th '+cfg.theme;const sr=scr&&!scr.closed?ratio(...scrSize):ratio(16,9);p.style.aspectRatio=$('#nxt').style.aspectRatio=sr;p.style.setProperty('--r',sr);render(p,over?null:S[cur]);if(over){p.className='pv over';p.textContent=L('endslide')}p.style.opacity=black?.3:1;const q=$('#nxt');q.className='pv next th '+cfg.theme;render(q,S[cur+1]);if(!over&&!S[cur+1]){q.className='pv next last';q.textContent=L('endslide')}
 
- $('#pos').textContent=counter(S[cur]);$('#cop').textContent=copUi();mark();}
+ $('#doxbtn2').hidden=!atDox();$('#pos').textContent=counter(S[cur]);$('#cop').textContent=copUi();mark();}
 /* highlights the last entry at or before the current slide */
 function mark(){if(!S[cur])return;document.querySelector('.toc .on')?.classList.remove('on');
  const r=[...document.querySelectorAll('#list [data-n]')].filter(b=>+b.dataset.n<=S[cur].src).pop();if(r){r.classList.add('on');const l=$('#list');if(r.offsetTop<l.scrollTop)l.scrollTop=r.offsetTop;else if(r.offsetTop+r.offsetHeight>l.scrollTop+l.clientHeight)l.scrollTop=r.offsetTop+r.offsetHeight-l.clientHeight}}
@@ -598,7 +613,7 @@ function presenter(i){view='pres';bookIdx=i;bookFont=bk(i).copFont||'';B=parse(b
  <label class="chk"><input type="checkbox" id="sd" ${cfg.showDate?'checked':''}>${L('showdate')}</label><input type="date" id="day" aria-label="${L('date')}" value="${day}"><b id="cop"></b>
  <button class="pri" id="open">${L('projector')}</button><button data-settings>${L('allsettings')}</button>${!PRESENT&&'getScreenDetails' in window&&!window.screen.isExtended?`<small>${L('onescreen')}</small>`:''}</div></details>
  <span class="desk row">${acts}</span></div>
- <div class="nowbox"><div id="now"></div></div>
+ <div class="nowbox"><div id="now"></div><button id="doxbtn2" class="doxbtn" hidden>${L('t_pickdox')}</button></div>
  <div class="mob row">${acts}</div>
  <div class="pctl"><button data-a="prev">${back}${L('prev')}<kbd>${kb}</kbd></button><div class="nx"><small>${L('upnext')} · <b id="pos" dir="ltr"></b></small><div id="nxt"></div></div><button data-a="next" class="pri">${L('next')}${fwd}<kbd>${kf}</kbd></button></div></div>`;
  if(PRESENT)$('#open').hidden=true;
@@ -608,9 +623,8 @@ function presenter(i){view='pres';bookIdx=i;bookFont=bk(i).copFont||'';B=parse(b
   $('#list').innerHTML=hits.map(n=>`<button data-n="${n}"><span>${esc(q?first(B[n]):B[n].sec||L('untitled'))}</span><i>${n+1}</i></button>`).join('')||`<small>${L('noresults')}</small>`;
   $('#list').querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>jump(+b.dataset.n));mark()};
  $('#q').oninput=e=>list(e.target.value.trim());list('');
- if($('#adddox'))$('#adddox').onclick=()=>{const d=$('#dlg'),blocks=tsBlocks('ts-dox').filter(x=>!/^Default/i.test(x.name));d.className='';
-  d.innerHTML=`<form method="dialog"><div class="publist">${blocks.map((x,k)=>`<button type="button" data-ins="${k}">${esc(x.name)}</button>`).join('')}</div><button>${L('cancel')}</button></form>`;d.onclose=null;d.showModal();
-  d.querySelectorAll('[data-ins]').forEach(b=>b.onclick=()=>{d.close();const at=S[cur].src;B.splice(at+1,0,...parse(blocks[+b.dataset.ins].text));starts.splice(0,starts.length,...B.map((x,n)=>n).filter(n=>!n||B[n-1].sec!==B[n].sec));refresh(true);list('');jump(at+1)})};
+ if($('#adddox'))$('#adddox').onclick=$('#doxbtn2').onclick=pickDox;
+ relist=()=>{starts.splice(0,starts.length,...B.map((x,n)=>n).filter(n=>!n||B[n-1].sec!==B[n].sec));list('')};
  bindLangs(draw);$('#day').onchange=e=>{if(e.target.value){day=e.target.value;draw()}};$('#sd').onchange=e=>{cfg.showDate=e.target.checked;saveCfg();draw()};
  $('#open').onclick=async()=>{if(multi()&&await startDual(i))return;const w=openScreen('width=960,height=540');if(!w)return msg(L('popup'));scr=w};
  $('#back').onclick=endShow;
@@ -648,7 +662,8 @@ let ex=null;
 $('#end').onpointerdown=e=>ex=along(e);
 $('#end').onclick=e=>{if(ex===null)return;const dx=along(e)-ex;ex=null;const back=Math.abs(dx)>40&&(dx>0)===en();
  if(isScreen())return peer()?.postMessage({cs:'key',key:back?'PageUp':'PageDown'},'*');act[back?'prev':'next']()};
-$('#black').onclick=()=>isScreen()||act.black();$('#stage').onpointermove=poke;
+$('#black').onclick=()=>isScreen()||act.black();
+$('#doxbtn').onclick=e=>{e.target.blur();pickDox()};$('#stage').onpointermove=poke;
 /* daily readings: day buttons in a PowerPoint menu become section names like "يوم 3 كيهك" */
 const norm=t=>t.replace(/[\u064B-\u0652ـ]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/[ىئ]/g,'ي').replace(/ؤ/g,'و').replace(/ء/g,'').replace(/^ال/,'');
 const monthOf=w=>CM.findIndex(m=>norm(m)===norm(w));
@@ -715,6 +730,7 @@ function praise(){const info=tsDay(),all=choices(info);if(!tas.extra)tas.extra=n
  const picked=k=>all[k].filter(e=>tas.extra.has(e.key));
  const parts=[],add=(label,text,tag='')=>{if(text)parts.push({key:parts.length+'|'+label,label,text,tag})};
  const extra=k=>{for(const e of picked(k))add(e.name,e.text,'opt')};
+ const spot=()=>add(L('t_pickdox'),'# الذكصولوجيات\n{dox}','opt');
  const difnar=()=>{const day_=tsBlocks('ts-dif'+info.c.m).filter(x=>parseInt(x.name)===info.c.d),same=day_.filter(x=>nz(x.name).includes(info.adam?'ادام':'واطس')),b=same.length?same:day_;
   for(const x of b)add(L('t_difnar'),x.text.replace(/^# .*/,'# '+L('t_difnar')),'day')};
  const today=()=>{const id=(info.kiahk&&tsBook('ts-k-d'+info.wd)?'ts-k-d':'ts-d')+info.wd;
@@ -724,13 +740,13 @@ function praise(){const info=tsDay(),all=choices(info);if(!tas.extra)tas.extra=n
   if(n.startsWith('مدايح القديسين'))continue;
   if(n==='تين ناف'&&!info.fifty)continue;
   if(n==='تين ثينو'&&info.fifty&&!info.kiahk&&tas.kind==='mid')continue;
-  if(tas.kind==='ves'&&n.startsWith('ابانا')){extra('saintD');extra('occD');add(b.name,b.text);continue}
+  if(tas.kind==='ves'&&n.startsWith('ابانا')){extra('saintD');extra('occD');spot();add(b.name,b.text);continue}
   if(tas.kind==='mid'&&/ذكصولوجيات/.test(n)){if(info.kiahk)add(b.name,b.text);else for(const x of tsBlocks('ts-dox'))if(/العذراء (فى|في) تسبحه/.test(nz(x.name)))add(x.name,x.text);
-   extra('occD');extra('saintD');if(!info.kiahk)for(const x of tsBlocks('ts-dox'))if(/ختام/.test(nz(x.name)))add(x.name,x.text);continue}
+   extra('occD');extra('saintD');spot();if(!info.kiahk)for(const x of tsBlocks('ts-dox'))if(/ختام/.test(nz(x.name)))add(x.name,x.text);continue}
   const gospel=/القطعه/.test(n)&&/7/.test(n);
   add(b.name,b.text,gospel?(info.wd===0?'day':'sunday'):/مديح|امدح/.test(n)?'opt':'');
   if(tas.kind!=='bakir'&&n.startsWith('الهوس الرابع')){extra('occP');extra('saintP');today()}}
- if(tas.kind==='bakir'){extra('occD');extra('saintD')}
+ if(tas.kind==='bakir'){extra('occD');extra('saintD');spot()}
  return {info,all,parts}}
 const partOn=p=>p.tag==='sunday'?tas.off.has('+'+p.key):!tas.off.has(p.key);
 const kindName=()=>L({ves:'t_ves',mid:'t_mid',bakir:'t_bakir'}[tas.kind]);
