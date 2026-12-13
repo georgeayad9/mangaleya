@@ -198,7 +198,7 @@ function coptic(v){const [y,m,d]=v.split('-').map(Number);const jdn=Math.round(D
 const num=n=>n.toLocaleString('ar-EG',{useGrouping:false});
 /* dates inside slides stay Arabic; the interface follows its own language */
 const copText=()=>{const c=coptic(day);return `${num(c.d)} ${CM[c.m-1]} ${num(c.y)} ش`};
-const copUi=()=>{if(!en())return copText();const c=coptic(day);return `${c.d} ${EN_CM[c.m-1]} ${c.y} AM`};
+const copUi=(v=day)=>{const c=coptic(v);if(!en())return `${num(c.d)} ${CM[c.m-1]} ${num(c.y)} ش`;return `${c.d} ${EN_CM[c.m-1]} ${c.y} AM`};
 const gregText=()=>new Date(day+'T12:00:00').toLocaleDateString('ar-EG',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
 const saveBooks=async()=>{try{const db=await idb();await new Promise((res,rej)=>{const t=db.transaction('data','readwrite');t.objectStore('data').put(books,'books');t.oncomplete=res;t.onerror=t.onabort=()=>rej(t.error)});localStorage.removeItem('cs.books')}
  catch{if(!store.set('cs.books',books))msg(L('savefail'))}};
@@ -471,30 +471,91 @@ function agpeya(){view='agp';fromHub=null;const h=new Date().getHours(),want=([.
  $('#app').innerHTML=`<header class="bar"><button id="back">${L('back')}</button><h1 class="name grow">${L('h_agp')}</h1></header><div class="body"><div class="hours">${agpBooks().map(({b,i})=>{const now=b.title.startsWith(want);return `<button class="${now?'pri':''}" data-hour="${i}"><span>${esc(b.title.replace(/^\d+\s*/,''))}</span>${now?`<small>${L('h_now')}</small>`:''}</button>`}).join('')||`<small>${L('empty')}</small>`}</div></div>`;
  $('#back').onclick=()=>{view='home';home()};
  document.querySelectorAll('[data-hour]').forEach(x=>x.onclick=()=>{fromHub=agpeya;book(+x.dataset.hour)})}
-/* القداس: شهر كيهك. The readings are picked by the Coptic date written in their headings */
-const lit={kind:'qad',q:null,mo:true,tz:true};let pasOpen=null;
-const litDate=()=>lit.kind==='ves'?nextDay(day):day;
+/* القراءات على مدار السنة: references and Arabic text come from readings.json (Katameros).
+   The date rules below follow that project's rules */
+let LECT=null;const loadLect=async()=>{if(!LECT)try{const r=await fetch('readings.json');if(r.ok)LECT=await r.json()}catch{}return LECT};
+const utc=v=>new Date(v+'T12:00:00Z'),addDays=(v,n)=>new Date(utc(v).getTime()+n*864e5).toISOString().slice(0,10);
+const between=(a,b)=>Math.round((utc(a)-utc(b))/864e5);
+function easter(y){const X=(19*(y%19)+16)%30,Y=(2*(y%4)+4*(y%7)+6*X)%7;return addDays(`${y}-03-31`,X+Y+3)}
+function lectionKey(v){const c=coptic(v),y=+v.slice(0,4),wd=utc(v).getUTCDay(),sun=wd===0,md=v.slice(5),E=easter(y),D=between(v,E),nth=Math.ceil(c.d/7),xmas=coptic(`${y}-01-07`).d;
+ const at=(m,d)=>c.m===m&&c.d===d;
+ /* كيهك وبرمون الغطاس first */
+ if(at(4,30)&&sun)return {k:'a4-30'};
+ if(at(4,29)&&xmas===28)return {k:'a4-29'};
+ const paramoun=utc(`${y+1}-01-06`).getUTCDay();
+ if(md.slice(0,2)!=='01'&&paramoun===0&&sun){if(c.m===3&&c.d+7>30)return {k:'s4-1'};if(c.m===4)return {k:'s4-'+(nth+1)}}
+ if(c.m===5){const theo=(wd+11-c.d+35)%7;if(theo===1&&(wd===5&&c.d===8||wd===6&&c.d===9)||theo===0&&wd===5&&c.d===9)return {k:'f_theoparamoun'}}
+ /* الأعياد */
+ if(md==='01-07')return {k:'f_christmas'};
+ const jan6=utc(`${y}-01-06`).getUTCDay();
+ if(c.m===4&&(jan6===0&&(md==='01-04'||md==='01-05')||jan6===6&&md==='01-05'||md==='01-06'))return {k:'a4-28'};
+ const lent=D>=-8&&D<=0;
+ if(D===-8)return {k:'f_lazarus'};
+ if(!lent){if(at(6,8))return {k:'f_temple'};if(at(9,24))return {k:'f_egypt'};if(at(7,29))return {k:'f_29'};
+  if(at(7,10)||at(1,17))return {k:'f_cross1'};if(at(1,18))return {k:'f_cross2'};if(at(1,19))return {k:'f_cross3'}}
+ if(D>=-69&&D<=-67)return {k:'f_nineveh'+(D+70)};
+ if(D===-66)return {k:'f_jonas'};
+ if(D===-7)return {k:'f_palm'};
+ if(D>=-6&&D<=-2)return {pascha:true};
+ if(D===-1)return {k:'f_brightsat'};
+ if(!lent){if(at(5,10))return {k:'f_theoparamoun'};if(at(5,11))return {k:'a5-11'};if(at(5,13))return {k:'a5-13'}}
+ if(D===-57)return {k:'f_prepsat'};if(D===-56)return {k:'f_prepsun'};
+ if(D===0)return {k:'f_easter'};
+ if(!lent&&at(1,1))return {k:'a1-1'};
+ if(D>=-55&&D<=-9)return {k:`l${Math.floor((D+55)/7)+1}-${wd}`};
+ if(D>0&&D<=49)return {k:`p${Math.floor(D/7)+1-(sun?1:0)}-${wd}`};
+ if(c.d===29&&sun&&c.m!==5&&c.m!==6)return {k:'f_29'};
+ if(sun&&LECT?.days[`s${c.m}-${nth}`])return {k:`s${c.m}-${nth}`};
+ return {k:`a${c.m}-${c.d}`}}
+/* cuts long text into slides at sentence or word ends */
+function chunks(t,max=230){const out=[];let cur='';for(const w of t.split(/\s+/)){cur+=(cur?' ':'')+w;if(cur.length>max||cur.length>max*.6&&/[.!؟:]$/.test(w)){out.push(cur);cur=''}}if(cur)out.push(cur);return out}
+function passageText(list){return (list||[]).map(([b,ch,ranges])=>{const have=LECT.bible[`${b}.${ch}`]||{},nums=ranges.flatMap(([a,z])=>Array.from({length:z-a+1},(_,i)=>a+i));
+  const head=`>>> ${LECT.books[b]||''} ${num(ch)}: ${ranges.map(([a,z])=>a===z?num(a):`${num(a)}-${num(z)}`).join('، ')}`;
+  return head+'\n'+(nums.length?chunks(nums.map(n=>have[n]).join(' ')).join('\n\n'):'النص غير متاح في المصدر، اقرأه من القطمارس.')}).join('\n\n')}
+const gospel=(e,ps,gs)=>[e[ps],e[gs]].filter(Boolean).map(passageText).join('\n\n');
+/* the readings of one day for one service, as {name, body} parts */
+function lectParts(v,kind){if(!LECT)return {parts:[]};const x=lectionKey(v);if(x.pascha)return {parts:[],pascha:true};
+ const e=LECT.days[x.k]||{},parts=[],put=(name,body)=>body&&parts.push({name,body}),prophecy=list=>(list||[]).map(passageText).join('\n\n');
+ if(kind==='ves'){put('النبوات',prophecy(e.vpr));put('مزمور وإنجيل عشية',gospel(e,'vp','vg'))}
+ if(kind==='bak'){put('النبوات',prophecy(e.pr));put('مزمور وإنجيل باكر',gospel(e,'mp','mg'))}
+ if(kind==='qad'){put('البولس',passageText(e.p));put('الكاثوليكون',passageText(e.c));put('الإبركسيس',passageText(e.x));
+  const c=coptic(v);put('السنكسار',(LECT.syn[`${c.m}-${c.d}`]||[]).map(([t,text])=>`>>> ${t}\n${text.split('\n').flatMap(l=>chunks(l,300)).join('\n\n')}`).join('\n\n'));
+  put('مزمور وإنجيل القداس',gospel(e,'lp','lg'));for(const [ps,gs] of e.more||[])put('إنجيل',[ps,gs].filter(Boolean).map(passageText).join('\n\n'))}
+ return {parts}}
+
+/* القداس. `lit.day` is the church day being prayed: عشية is read the evening before it */
+const lit={kind:'qad',day:null,only:false,q:null,mo:true,tz:true,hitOpen:false};let pasOpen=null;
+const isKiahk=v=>{const c=coptic(v);return c.m===4&&c.d<=28};
+async function openLit(only){const now=new Date(),late=day===iso(now)&&now.getHours()>=18;
+ lit.only=only;lit.day=late?nextDay(day):day;lit.kind=late?'ves':'qad';await loadLect();liturgy();scrollTo(0,0)}
 const blocks=id=>{const b=books.find(x=>x.id===id);return b?b.text.trim().split(/\n(?=# )/).map(t=>({name:(t.startsWith('# ')?t.split('\n')[0].slice(2):'').trim(),body:t.replace(/^# .*\n?/,'').trim()})):[]};
 const slidesOf=t=>t.split(/\n\n+/);
-function dated(id,v){const c=coptic(v),sunday=id!=='lit-k-syn'&&new Date(v+'T12:00:00').getDay()===0,want=sunday?Math.ceil(c.d/7):c.d;
+function dated(id,v){const c=coptic(v),sunday=id!=='lit-k-syn'&&utc(v).getUTCDay()===0,want=sunday?Math.ceil(c.d/7):c.d;
  return blocks(id).find(x=>{const m=x.name.match(/^(يوم|الأحد) ([\d، ]+) كيهك/);return m&&m[1]===(sunday?'الأحد':'يوم')&&m[2].split('، ').map(Number).includes(want)})}
-function liturgyBook(){const v=litDate(),c=coptic(v),wd=new Date(v+'T12:00:00').getDay(),out=[],miss=[];
+/* الهيتينيات: every saint is one or two slides; the first, and everything from "قديسي هذا اليوم" on, stay */
+const lead=t=>t.split('\n').filter(l=>!/^(ق|م):|^>/.test(l)).join(' ');
+function hiteniat(body){const sl=slidesOf(body),end=sl.findIndex(x=>x.includes('قديسي هذا اليوم')),groups=[],head=[sl[0]];
+ for(let k=1;k<(end<0?sl.length:end);k++){const t=lead(sl[k]);if(/^ب(شفاعات|صلوات)/.test(t))groups.push({name:t.replace(/^ب(شفاعات|صلوات)[،,]?\s*/,'').split(/[،,.]?\s*يا ?رب/)[0].trim(),slides:[sl[k]]});else (groups.at(-1)?.slides||head).push(sl[k])}
+ return {head,groups,tail:end<0?[]:sl.slice(end)}}
+const skipped=()=>new Set(store.get('cs.hit',[]));
+function liturgyBook(){const v=lit.day,c=coptic(v),wd=utc(v).getUTCDay(),out=[],miss=[];
  const put=(name,body)=>body&&out.push({name,body});
- const read=(id,title)=>{const r=dated(id,v);r?put(title,r.body):miss.push(title)};
+ const read=(id,title,kind,as)=>{const r=dated(id,v);if(r)return put(title,r.body);const p=lectParts(v,kind).parts.find(x=>x.name===as);p?put(title,p.body):miss.push(title)};
  /* puts extra sections where a slide holds the link that pointed at them in PowerPoint */
  const splice=(s,mark,extra)=>{const sl=slidesOf(s.body),k=extra.length?sl.findIndex(x=>x.includes(mark)):-1;if(k<0)return false;
   put(s.name,[...sl.slice(0,k),sl[k].split('\n').filter(l=>l!==mark).join('\n')].filter(Boolean).join('\n\n'));
   for(const e of extra)put(e.name,e.body);put(`${s.name} (تابع)`,sl.slice(k+1).join('\n\n'));return true};
  for(const s of blocks({ves:'lit-k-ves',bak:'lit-k-bak',qad:'lit-k-lit'}[lit.kind])){
-  if(s.name==='الانجيل'){lit.kind==='ves'?read('lit-k-rv','مزمور وإنجيل عشية'):read('lit-k-rb','مزمور وإنجيل باكر');continue}
+  if(s.name==='الانجيل'){lit.kind==='ves'?read('lit-k-rv','مزمور وإنجيل عشية','ves','مزمور وإنجيل عشية'):read('lit-k-rb','مزمور وإنجيل باكر','bak','مزمور وإنجيل باكر');continue}
+  if(s.name==='الهيتينيات'){const h=hiteniat(s.body),no=skipped();put(s.name,[...h.head,...h.groups.filter(g=>!no.has(g.name)).flatMap(g=>g.slides),...h.tail].join('\n\n'));continue}
   if(s.name==='القراءات'){const r=dated('lit-k-paul',v),n=Math.ceil(c.d/7);
-   if(!r)miss.push('البولس والكاثوليكون والإبركسيس');
+   if(!r){const p=lectParts(v,'qad').parts.filter(x=>/البولس|الكاثوليكون|الإبركسيس/.test(x.name));p.length?p.forEach(x=>put(x.name,x.body)):miss.push('البولس والكاثوليكون والإبركسيس')}
    else{const sl=slidesOf(r.body),mrd=wd===0&&blocks('lit-k-paul').find(x=>x.name.startsWith('مرد إبركسيس الأحد '+['الأول','الثانى','الثالث','الرابع'][n-1]));
     const k=sl.findIndex(x=>x.includes('ويقولون ما يناسب قديس اليوم'));
     if(mrd&&k>=0)sl.splice(k,0,...slidesOf(mrd.body).filter(x=>!/ويقولون ما يناسب|الإبركسيس قبطي/.test(x)));
     put('البولس والكاثوليكون والإبركسيس',sl.join('\n\n'))}
-   read('lit-k-syn','السنكسار');continue}
-  if(s.name==='مرد الانجيل'&&lit.kind==='qad')read('lit-k-gos','مزمور وإنجيل القداس');
+   read('lit-k-syn','السنكسار','qad','السنكسار');continue}
+  if(s.name==='مرد الانجيل'&&lit.kind==='qad')read('lit-k-gos','مزمور وإنجيل القداس','qad','مزمور وإنجيل القداس');
   if(splice(s,'>>> الأواشى بعد الإنجيل',blocks('lit-awashi').map(x=>({name:x.name||'الأواشي',body:x.body}))))continue;
   put(s.name,s.body)}
  if(lit.kind==='qad'&&lit.mo){
@@ -509,29 +570,43 @@ function liturgyBook(){const v=litDate(),c=coptic(v),wd=new Date(v+'T12:00:00').
    if(splice(s,'>>> صلوات القسمة',[q&&{name:'القسمة',body:q.body},our].filter(Boolean)))continue;
    put(s.name,s.body)}}
  if(lit.kind==='qad'&&lit.tz)blocks('lit-k-tawzi').forEach((x,k)=>put(k?x.name:'التوزيع',x.body));
- const title={ves:L('t_ves'),bak:L('t_bakir'),qad:L('h_lit')}[lit.kind];
- return {title,text:out.map(s=>`# ${s.name}\n${s.body}`).join('\n\n'),copFont:books.find(x=>x.id==='lit-k-lit')?.copFont||'',miss}}
-function liturgy(){view='lit';fromHub=liturgy;const c=coptic(litDate()),kiahk=c.m===4&&c.d<=28;
+ return {parts:out,miss,copFont:books.find(x=>x.id==='lit-k-lit')?.copFont||''}}
+function liturgy(){view='lit';fromHub=liturgy;const full=!lit.only&&isKiahk(lit.day)&&books.some(b=>b.id==='lit-k-lit'),now=iso(new Date());
  const q=blocks('lit-qesma').filter(x=>/^\d/.test(x.name));if(!lit.q)lit.q=(q.find(x=>x.name.startsWith('3)'))||q[0])?.name;
- const b=kiahk?liturgyBook():null;if(b){TODAY=b;bookFont=b.copFont}
- const sl=b?parse(b.text):[],secs=sl.map((s,n)=>({s:s.sec,n})).filter((x,k,a)=>!k||a[k-1].s!==x.s);
- const check=(k,label)=>`<label class="chk part"><input type="checkbox" data-o="${k}" ${lit[k]?'checked':''}><span class="grow">${label}</span></label>`;
- $('#app').innerHTML=`<header class="bar"><button id="back">${L('back')}</button><h1 class="name grow">${L('h_lit')}</h1></header>
- <div class="body"><div class="row between"><b>${copUi()}</b><input type="date" id="rd" aria-label="${L('date')}" value="${day}"></div>
+ const data=full?liturgyBook():lectParts(lit.day,lit.kind);
+ const label={ves:L('t_ves'),bak:L('t_bakir'),qad:L('h_lit')}[lit.kind],title=lit.only?L('h_reads'):L('h_lit');
+ const text=data.parts.map(x=>`# ${x.name}\n${x.body}`).join('\n\n');
+ if(text){TODAY={title:`${title} — ${label}`,text,copFont:data.copFont||''};bookFont=TODAY.copFont}
+ const sl=text?parse(text):[],secs=sl.map((s,n)=>({s:s.sec,n})).filter((x,k,a)=>!k||a[k-1].s!==x.s);
+ const check=(k,name)=>`<label class="chk part"><input type="checkbox" data-o="${k}" ${lit[k]?'checked':''}><span class="grow">${name}</span></label>`;
+ let hit='';if(full&&lit.kind==='qad'){const sec=blocks('lit-k-lit').find(x=>x.name==='الهيتينيات');if(sec){const g=hiteniat(sec.body).groups,no=skipped();
+  hit=`<details class="pick" id="hit" ${lit.hitOpen?'open':''}><summary>${L('h_hit')} (${num(g.filter(x=>!no.has(x.name)).length)}/${num(g.length)})</summary><div class="row"><button id="hitall">${L('h_all')}</button><button id="hitnone">${L('h_none')}</button></div><div class="publist">${g.map((x,k)=>`<label class="chk"><input type="checkbox" data-h="${k}" ${no.has(x.name)?'':'checked'}><span>${esc(x.name)}</span></label>`).join('')}</div></details>`}}
+ const note=data.pascha?L('h_holy'):!LECT&&!full?L('h_nofile'):!text?L('h_nothing'):'';
+ $('#app').innerHTML=`<header class="bar"><button id="back">${L('back')}</button><h1 class="name grow">${title}</h1></header>
+ <div class="body"><div class="row between"><b>${copUi(lit.day)}</b><input type="date" id="ld" aria-label="${L('date')}" value="${lit.day}"></div>
+ <div class="row"><button class="grow ${lit.day===now?'pri':''}" data-day="0">${L('h_today')}</button><button class="grow ${lit.day===nextDay(now)?'pri':''}" data-day="1">${L('h_tomorrow')}</button></div>
  <div class="tabs">${[['ves',L('t_ves')],['bak',L('t_bakir')],['qad',L('h_lit')]].map(([v,l])=>`<button data-kind="${v}" class="${v===lit.kind?'on':''}">${l}</button>`).join('')}</div>
- ${b?`<small>${lit.kind==='ves'?L('t_belongs',weekday(litDate())):weekday(day)} · ${L('t_kiahk')}</small>
- ${b.miss.length?`<small>${L('h_noread',b.miss.join('، '))}</small>`:''}
- ${lit.kind==='qad'?`<div class="parts">${check('mo',L('h_mo'))}${check('tz',L('h_tz'))}</div>${lit.mo?`<label><small>${L('h_qesma')}</small><select id="q" style="width:100%">${q.map(x=>`<option ${x.name===lit.q?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label>`:''}`:''}
- <div><small>${L('sections')}</small><div class="secs">${secs.map(x=>`<button class="item" data-s="${x.n}">${esc(x.s||L('untitled'))}<small>${x.n+1}</small></button>`).join('')}</div></div>`:`<p>${L('h_litonly')}</p>`}</div>
- ${b?`<div class="selbar"><button class="pri grow" id="tshow">${L('present')}</button><button class="grow" id="tpv">${L('control')}</button></div>`:''}`;
+ <small>${weekday(lit.day)}${lit.kind==='ves'?' · '+L('h_eve',weekday(addDays(lit.day,-1))):''}</small>
+ ${note?`<p>${note}</p>`:''}${data.pascha?`<button id="topas">${L('h_pas')}</button>`:''}
+ ${data.miss?.length?`<small>${L('h_noread',data.miss.join('، '))}</small>`:''}
+ ${!full&&!lit.only&&text?`<small>${L('h_onlyreads')}</small>`:''}
+ ${full&&lit.kind==='qad'?`${hit}<div class="parts">${check('mo',L('h_mo'))}${check('tz',L('h_tz'))}</div>${lit.mo?`<label><small>${L('h_qesma')}</small><select id="q" style="width:100%">${q.map(x=>`<option ${x.name===lit.q?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label>`:''}`:''}
+ ${text?`<div><small>${L('sections')}</small><div class="secs">${secs.map(x=>`<button class="item" data-s="${x.n}">${esc(x.s||L('untitled'))}<small>${x.n+1}</small></button>`).join('')}</div></div>`:''}</div>
+ ${text?`<div class="selbar"><button class="pri grow" id="tshow">${L('present')}</button><button class="grow" id="tpv">${L('control')}</button></div>`:''}`;
  const again=()=>{const y=scrollY;liturgy();scrollTo(0,y)};
  $('#back').onclick=()=>{view='home';fromHub=null;home()};
- $('#rd').onchange=e=>{if(e.target.value){day=e.target.value;again()}};
+ $('#ld').onchange=e=>{if(e.target.value){lit.day=e.target.value;again()}};
+ document.querySelectorAll('[data-day]').forEach(x=>x.onclick=()=>{lit.day=+x.dataset.day?nextDay(now):now;again()});
  document.querySelectorAll('[data-kind]').forEach(x=>x.onclick=()=>{lit.kind=x.dataset.kind;again()});
- if(!b)return;
+ if($('#topas'))$('#topas').onclick=()=>{pascha();scrollTo(0,0)};
  document.querySelectorAll('[data-o]').forEach(x=>x.onchange=()=>{lit[x.dataset.o]=x.checked;again()});
  if($('#q'))$('#q').onchange=e=>{lit.q=e.target.value;again()};
+ if($('#hit')){const g=hiteniat(blocks('lit-k-lit').find(x=>x.name==='الهيتينيات').body).groups,save=no=>{const top=$('#hit .publist').scrollTop;store.set('cs.hit',[...no]);again();$('#hit .publist').scrollTop=top};
+  $('#hit').ontoggle=()=>lit.hitOpen=$('#hit').open;
+  $('#hitall').onclick=()=>save([]);$('#hitnone').onclick=()=>save(g.map(x=>x.name));
+  document.querySelectorAll('[data-h]').forEach(x=>x.onchange=()=>{const no=skipped(),n=g[+x.dataset.h].name;x.checked?no.delete(n):no.add(n);save(no)})}
  document.querySelectorAll('[data-s]').forEach(x=>x.onclick=()=>present(-1,sl,+x.dataset.s));
+ if(!text)return;
  $('#tshow').onclick=()=>present(-1,sl,0);
  $('#tpv').onclick=async()=>{if(!(multi()&&await startDual(-1)))presenter(-1)}}
 const paschaBooks=()=>books.map((b,i)=>({b,i})).filter(x=>(x.b.folder||'').startsWith('البصخة/'));
@@ -548,14 +623,13 @@ function hub(){const now=todays(),n=service().length;
  <input id="find" type="search" placeholder="${L('searchall')}" aria-label="${L('searchall')}"><div id="found"></div>
  <div class="row"><button class="grow" id="lib">${L('h_lib')}</button><button class="grow" id="svc">${L('service')}${n?` (${count(n)})`:''}</button></div></div>`;
  $('#rd').onchange=e=>{if(e.target.value){day=e.target.value;home()}};
- $('#today').onclick=showReadings;$('#svc').onclick=()=>playlist();
+ $('#today').onclick=()=>openLit(true);$('#svc').onclick=()=>playlist();
  $('#lib').onclick=()=>{library=true;home();scrollTo(0,0)};
  $('#h_agp').onclick=()=>{agpeya();scrollTo(0,0)};
  $('#h_tas').onclick=()=>hasTasbeha()?openTasbeha():msg(L('h_missing'));
- $('#h_lit').onclick=()=>{if(!books.some(b=>b.id==='lit-k-lit'))return msg(L('h_nobooks'));liturgy();scrollTo(0,0)};
+ $('#h_lit').onclick=()=>openLit(false);
  $('#h_pas').onclick=()=>{if(!paschaBooks().length)return msg(L('h_nobooks'));pascha();scrollTo(0,0)};
  bindFind()}
-const showReadings=()=>{const r=readingsOf(day);if(!r.count)return msg(L('noread',r.label));TODAY=r;book(-1)};
 function bindFind(){$('#find').oninput=e=>{const q=e.target.value.trim(),box=$('#found'),hits=q.length>1?findAll(q):[];
   box.innerHTML=hits.map((h,k)=>`<div class="row hit"><button class="item grow" data-hit="${k}"><span>${esc(first(h.x))}<small> — ${esc(h.b.title)} › ${esc(h.x.sec||L('untitled'))}</small></span></button><button data-add="${k}">${L('addlist')}</button></div>`).join('')||(q.length>1?`<small>${L('noresults')}</small>`:'');
   box.querySelectorAll('[data-hit]').forEach(x=>x.onclick=()=>{const h=hits[+x.dataset.hit];openAt(h.i,h.n)});
@@ -879,16 +953,29 @@ function marScore(t){const w=t.split(/[^ء-ْپ-ە]+/).filter(Boolean).map(x=>x.
 /* classifies one text box or table cell, line by line for Coptic and as a whole for Arabized Coptic */
 function classify(lines){const isCop=({t,old})=>{const c=(t.match(/[Ⲁ-⳿Ϣ-ϯ]/g)||[]).length,ar=(t.match(/[ء-ي]/g)||[]).length,lat=(t.match(/[A-Za-z]/g)||[]).length;return c>ar||old&&!ar||old&&lat>ar};
  const mar=marScore(lines.filter(l=>!isCop(l)).map(l=>l.t).join(' '))>=.22;return lines.map(l=>(isCop(l)?'ق:':mar?'م:':'')+(l.mark?l.mark+' ':'')+l.t.replace(/^#+\s*/,''))}
-/* a two-column Arabic poem (مديح) is read line by line, right half then left half, not one column after the other */
-function poem(tbl,lines){const rows=all(tbl,'a','tr').map(tr=>[...tr.children].filter(c=>c.localName==='tc'));
- if(all(tbl,'a','gridCol').length!==2||!rows.every(c=>c.length===2))return null;
- const cells=rows.map(c=>c.map(tc=>{const t=all(tc,'a','txBody')[0];return t?lines(t):[]}));
- const flat=cells.flat(2),bare=t=>t.replace(/^>{1,3} /,'');
- if(!flat.length||flat.some(t=>/^(ق|م):/.test(t)||/[A-Za-zⲀ-⳿Ϣ-ϯ]/.test(t)||bare(t).length>45))return null;
- if(!cells.some(([a,b])=>a.length&&b.length))return null;
+/* Arabic poems (مديح) are laid out in tables: two columns, or "stairs" where each line sits a little to the side of the one before.
+   They are read row by row, right to left, and their Coptic refrains stay in place instead of moving to their own group */
+function poem(tbl,lines){const grid=all(tbl,'a','gridCol').length;if(grid<2)return null;
+ const rows=all(tbl,'a','tr').map(tr=>[...tr.children].filter(c=>c.localName==='tc'));
+ const cells=rows.map(c=>c.map(tc=>{const t=!tc.getAttribute('hMerge')&&all(tc,'a','txBody')[0];return t?lines(t):[]}));
+ const bare=t=>t.replace(/^(ق|م):/,'').replace(/^>{1,3} /,''),flat=cells.flat(2);
+ if(!flat.length||flat.some(t=>t.startsWith('ق:')||/[A-Za-zⲀ-⳿Ϣ-ϯ]/.test(t)||bare(t).length>45))return null;
+ const filled=cells.map(c=>c.map((x,k)=>x.length?k:-1).filter(k=>k>=0));
+ const pairs=filled.some(f=>f.length>1),stairs=grid>2&&filled.some(f=>f.length&&f[0]===0)&&filled.some(f=>f.length&&f[0]>0);
  const rtl=all(tbl,'a','tblPr')[0]?.getAttribute('rtl')==='1';
- return cells.flatMap(c=>{const [right,left]=rtl?c:[c[1],c[0]];return Array.from({length:Math.max(right.length,left.length)},(_,k)=>{const x=right[k]||'',y=left[k]||'',mark=(x||y).match(/^>{1,3} /)?.[0]||'';
-   return mark+[x,y].filter(Boolean).map(bare).join('\u2003\u2003')})})}
+ const mark=t=>t.replace(/^م:/,'').match(/^>{1,3} /)?.[0]||'';
+ if(stairs)return cells.flatMap(c=>(rtl?c:[...c].reverse()).flat()).map(t=>mark(t)+bare(t));
+ if(grid!==2||!pairs||!rows.every(c=>c.length===2))return null;
+ /* one column wholly in Arabized Coptic beside one in Arabic is a translation, not a poem */
+ const arabized=k=>{const c=cells.flatMap(r=>r[k]).filter(t=>!t.endsWith(':'));return c.filter(t=>t.startsWith('م:')).length/(c.length||1)};
+ if(Math.abs(arabized(0)-arabized(1))>=.6)return null;
+ return cells.flatMap(c=>{const [right,left]=rtl?c:[c[1],c[0]];return Array.from({length:Math.max(right.length,left.length)},(_,k)=>{const x=right[k]||'',y=left[k]||'';
+   return mark(x||y)+[x,y].filter(Boolean).map(bare).join('  ')})})}
+/* text boxes are read from the top of the slide down; PowerPoint keeps them in the order they were added */
+function topDown(tree){const kids=[...all(tree,'p','spTree')[0].children];let last=0;
+ const at=kids.map((el,i)=>{const x=el.localName==='graphicFrame'?[...el.children].find(c=>c.localName==='xfrm'):all(el,'a','xfrm')[0],o=x&&all(x,'a','off')[0];if(o)last=+o.getAttribute('y');return {el,i,y:last}});
+ let g=0,prev=null;for(const k of [...at].sort((a,b)=>a.y-b.y)){if(prev!==null&&k.y-prev>400000)g++;prev=k.y;k.g=g}
+ return at.sort((a,b)=>a.g-b.g||a.i-b.i).flatMap(k=>[...k.el.getElementsByTagName('*')].filter(e=>e.localName==='txBody'))}
 async function fromPptx(file){const zip=await JSZip.loadAsync(file);const xml=async p=>new DOMParser().parseFromString(await zip.file(p).async('string'),'application/xml');
  const pres=await xml('ppt/presentation.xml'),rels=await xml('ppt/_rels/presentation.xml.rels');
  const target=Object.fromEntries([...rels.getElementsByTagName('Relationship')].map(r=>[r.getAttribute('Id'),r.getAttribute('Target').replace(/^\/?(ppt\/)?/,'ppt/')]));
@@ -908,7 +995,7 @@ async function fromPptx(file){const zip=await JSZip.loadAsync(file);const xml=as
       const face=all(c,'a','latin')[0]?.getAttribute('typeface')||'';if(/avva|shenouda|athanas|abraam|coptic|^cs[ _]/i.test(face)&&x.trim()){old=true;used[face]=(used[face]||0)+x.length}}}
     return t.split(/[\n\v]/).map(x=>x.trim()).filter(Boolean).map(t=>({t,old,mark:Object.keys(tint).sort((a,b)=>tint[b]-tint[a])[0]||''}))}));
   const tree=all(doc,'p','cSld')[0];const done=new Set();
-  for(const tx of [...tree.getElementsByTagName('*')].filter(e=>e.localName==='txBody')){if(done.has(tx))continue;
+  for(const tx of topDown(tree)){if(done.has(tx))continue;
    if(tx.parentNode.localName==='tc'){const tbl=tx.parentNode.parentNode.parentNode,p=poem(tbl,lines);if(p){body.push(...p);all(tbl,'a','txBody').forEach(t=>done.add(t));continue}}
    const sp=tx.parentNode,nv=sp.localName==='sp'&&all(sp,'p','cNvPr')[0];
    if(nv&&all(nv,'a','hlinkClick').some(h=>/hlink(sldjump|showjump)/.test(h.getAttribute('action')||'')||h.getAttribute('action')==='ppaction://noaction'&&all(tx,'a','t').map(x=>x.textContent).join('').length<90))continue;const ph=sp.localName==='sp'?all(sp,'p','ph')[0]?.getAttribute('type'):'';

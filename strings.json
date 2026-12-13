@@ -211,5 +211,16 @@
 "h_noread": ["مفيش قراءة لليوم ده: {0}", "No reading for this day: {0}"],
 "h_mo": ["قداس المؤمنين", "Liturgy of the Faithful"],
 "h_tz": ["التوزيع", "Communion"],
-"h_qesma": ["القسمة", "Fraction prayer"]
+"h_qesma": ["القسمة", "Fraction prayer"],
+"h_reads": ["القراءات", "Readings"],
+"h_tomorrow": ["بكرة", "Tomorrow"],
+"h_eve": ["تقال مساء {0}", "Prayed on {0} evening"],
+"h_hit": ["الهيتينيات", "Hiteniat"],
+"h_all": ["الكل", "All"],
+"h_none": ["ولا واحد", "None"],
+"h_holy": ["قراءات أسبوع الآلام موجودة في البصخة.", "Holy Week readings are in the Pascha books."],
+"h_nofile": ["ملف القراءات لسه منزلش. افتح البرنامج وإنت متصل بالنت مرة.", "The readings file is not downloaded yet. Open the app once while online."],
+"h_nothing": ["مفيش قراءة في اليوم ده للصلاة دي.", "There is no reading for this service on this day."],
+"h_onlyreads": ["دي القراءات بس. ترتيب القداس الكامل متاح حاليًا لشهر كيهك.", "Readings only. The full liturgy is available for Kiahk for now."],
+"h_today": ["النهارده", "Today"]
 }
