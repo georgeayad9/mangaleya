@@ -198,5 +198,12 @@
 "t_difnar": ["الدفنار", "Difnar"],
 "t_adddox": ["+ ذكصولوجية", "+ Doxology"],
 "t_pickdox": ["اختار ذكصولوجية", "Choose a doxology"],
-"t_showdox": ["اعرض المختار", "Show selected"]
+"t_showdox": ["اعرض المختار", "Show selected"],
+"h_agp": ["الأجبية", "Agpeya"],
+"h_lit": ["القداس", "Liturgy"],
+"h_pas": ["البصخة", "Pascha"],
+"h_soon": ["قريبًا", "Coming soon"],
+"h_lib": ["المكتبة", "Library"],
+"h_now": ["الآن", "Now"],
+"h_missing": ["كتب التسبحة غير موجودة. نزّل الكتب الجديدة من المكتبة.", "The praise books are missing. Download new books from the library."]
 }

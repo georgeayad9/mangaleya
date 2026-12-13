@@ -23,6 +23,10 @@ main{margin:0;padding:0}h1{font-size:1.5rem;margin:.3em 0}h2{font-size:1.2rem;ma
 .cover svg{color:var(--gold);flex:none}.cover span{font-family:AppAmiri,serif;font-size:1.45rem;font-weight:700;line-height:1.4;overflow-wrap:anywhere}
 .cover.fold{background:var(--card);color:var(--fg);border:2px solid var(--accent)}.cover.add{background:var(--card);color:var(--fg);border:2px dashed var(--accent)}
 .cover input{position:absolute;top:10px;inset-inline-start:10px;width:22px;height:22px}
+.hub{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.hub button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:130px;border:0;border-radius:16px;background:var(--accent);color:var(--on)}
+.hub span{font-family:AppAmiri,serif;font-size:1.6rem;font-weight:700}.hub svg{color:var(--gold)}.hub .soon{background:var(--card);color:var(--fg);border:2px dashed var(--line)}
+.hours{display:flex;flex-direction:column;gap:10px}.hours button{display:flex;justify-content:space-between;align-items:center;padding:16px;font-size:1.15rem}
 .secs{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}.secs .item{margin:0}
 dialog.wide{width:min(94vw,560px);max-height:90vh}.smp{font-size:1.4rem;line-height:1.6;margin:0 0 10px;text-align:center}
 button,.btn{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:10px;padding:8px 14px;cursor:pointer}
@@ -339,7 +343,7 @@ async function install(){if(!installer)return msg(L('ioshelp'));installer.prompt
 /* settings */
 let stab='slide';
 /* rebuilds the screen under the settings, keeping the place in the presenter view */
-function redraw(){if(view==='home')home();else if(view==='tas')tasbeha();else if(view==='list')playlist();else if(view==='pres'){const at=S[cur]?.src;presenter(bookIdx);if(at!=null)jump(at)}}
+function redraw(){if(view==='agp')agpeya();else if(view==='home')home();else if(view==='tas')tasbeha();else if(view==='list')playlist();else if(view==='pres'){const at=S[cur]?.src;presenter(bookIdx);if(at!=null)jump(at)}}
 function settings(){const d=$('#dlg');const opts=(list,c)=>[...list,...fonts.map(f=>[f,f])].map(([v,l])=>`<option value="${esc(v)}" ${v===c?'selected':''}>${esc(v==='auto'?L('s_auto'):({AppTajawal:'Tajawal',AppAmiri:'Amiri',AppCairo:'Cairo'})[v]&&en()?v.slice(3):l)}</option>`).join('');
  const sel=(k,label,list)=>`<label>${label}<select data-k="${k}">${opts(list,cfg[k])}</select></label>`;
  const paint=()=>{$('#s-ar').style.fontFamily=arStack();$('#s-cop').style.fontFamily=copStack();$('#s-ui').style.fontFamily=`"${cfg.ui}",sans-serif`};
@@ -457,7 +461,36 @@ function playlist(pick=''){view='list';const list=service(),of=id=>books.find(x=
  const make=()=>{const b=serviceBook();if(!parse(b.text).length){msg(L('listempty'));return false}TODAY=b;book(-1);return true};
  $('#ppv').onclick=async()=>{if(make()&&!(multi()&&await startDual(-1)))presenter(-1)};
  $('#pshow').onclick=()=>{if(make())present(-1,parse(TODAY.text),0)}}
-function home(){if(view!=='home')return;
+let library=false,fromHub=null;
+const AGP=[[4,'00'],[8,'01'],[11,'02'],[14,'03'],[16,'04'],[18,'05'],[21,'07']];
+const agpBooks=()=>books.map((b,i)=>({b,i})).filter(x=>nz(x.b.folder||'').includes('اجبيه')).sort((a,b)=>a.b.title.localeCompare(b.b.title,'ar'));
+const openTasbeha=()=>{tas={kind:new Date().getHours()>=16?'ves':'mid',rite:null,extra:null,off:new Set()};tasbeha();scrollTo(0,0)};
+/* the hours, with the one for the time of day first in colour */
+function agpeya(){view='agp';fromHub=null;const h=new Date().getHours(),want=([...AGP].reverse().find(x=>h>=x[0])||AGP[AGP.length-1])[1];
+ $('#app').innerHTML=`<header class="bar"><button id="back">${L('back')}</button><h1 class="name grow">${L('h_agp')}</h1></header><div class="body"><div class="hours">${agpBooks().map(({b,i})=>{const now=b.title.startsWith(want);return `<button class="${now?'pri':''}" data-hour="${i}"><span>${esc(b.title.replace(/^\d+\s*/,''))}</span>${now?`<small>${L('h_now')}</small>`:''}</button>`}).join('')||`<small>${L('empty')}</small>`}</div></div>`;
+ $('#back').onclick=()=>{view='home';home()};
+ document.querySelectorAll('[data-hour]').forEach(x=>x.onclick=()=>{fromHub=agpeya;book(+x.dataset.hour)})}
+function hub(){const now=todays(),n=service().length;
+ $('#app').innerHTML=`<header class="bar">${cross(40)}<h1 class="name">${L('app')}</h1><span class="grow"></span><button data-settings>${L('settings')}</button></header><div class="body">
+ <section class="today"><div class="row between"><b>${copUi()}</b><input type="date" id="rd" aria-label="${L('date')}" value="${day}"></div><small>${esc(now.names.join('، '))}</small>
+ <div class="row"><button id="today">${L('today')}</button></div></section>
+ <div class="hub">${[['agp','h_agp'],['tas','t_title'],['lit','h_lit'],['pas','h_pas']].map(([k,t])=>{const soon=k==='lit'||k==='pas';return `<button id="h_${k}" class="${soon?'soon':''}">${cross(30)}<span>${L(t)}</span>${soon?`<small>${L('h_soon')}</small>`:''}</button>`}).join('')}</div>
+ <input id="find" type="search" placeholder="${L('searchall')}" aria-label="${L('searchall')}"><div id="found"></div>
+ <div class="row"><button class="grow" id="lib">${L('h_lib')}</button><button class="grow" id="svc">${L('service')}${n?` (${count(n)})`:''}</button></div></div>`;
+ $('#rd').onchange=e=>{if(e.target.value){day=e.target.value;home()}};
+ $('#today').onclick=showReadings;$('#svc').onclick=()=>playlist();
+ $('#lib').onclick=()=>{library=true;home();scrollTo(0,0)};
+ $('#h_agp').onclick=()=>{agpeya();scrollTo(0,0)};
+ $('#h_tas').onclick=()=>hasTasbeha()?openTasbeha():msg(L('h_missing'));
+ $('#h_lit').onclick=$('#h_pas').onclick=()=>msg(L('h_soon'));
+ bindFind()}
+const showReadings=()=>{const r=readingsOf(day);if(!r.count)return msg(L('noread',r.label));TODAY=r;book(-1)};
+function bindFind(){$('#find').oninput=e=>{const q=e.target.value.trim(),box=$('#found'),hits=q.length>1?findAll(q):[];
+  box.innerHTML=hits.map((h,k)=>`<div class="row hit"><button class="item grow" data-hit="${k}"><span>${esc(first(h.x))}<small> — ${esc(h.b.title)} › ${esc(h.x.sec||L('untitled'))}</small></span></button><button data-add="${k}">${L('addlist')}</button></div>`).join('')||(q.length>1?`<small>${L('noresults')}</small>`:'');
+  box.querySelectorAll('[data-hit]').forEach(x=>x.onclick=()=>{const h=hits[+x.dataset.hit];openAt(h.i,h.n)});
+  box.querySelectorAll('[data-add]').forEach(x=>x.onclick=()=>{const h=hits[+x.dataset.add];saveService([...store.get('cs.service',[]),{b:h.b.id,s:h.x.sec}]);x.disabled=true;x.textContent=L('added');$('#svc').textContent=`${L('service')} (${count(service().length)})`})}}
+function home(){if(view!=='home')return;fromHub=null;
+ if(!library&&!folder&&!picking)return hub();
  const cover=(b,i)=>`<div class="bk">${picking?`<label class="cover" style="background:${coverColor(b.title)}"><input type="checkbox" data-pick="${i}">${cross(44)}<span>${esc(b.title)}</span></label>`:`<button class="cover" data-open="${i}" style="background:${coverColor(b.title)}">${cross(44)}<span>${esc(b.title)}</span></button>`}<small>${L('slides',count(parse(b.text).length))}</small></div>`;
  const fold=f=>`<div class="bk"><button class="cover fold" data-go="${esc(f)}">${cross(36)}<span>${esc(f.split('/').pop())}</span></button><small>${L('books',count(books.filter(x=>inside(x.folder||'',f)).length))}</small></div>`;
  const inHere=f=>books.map((b,i)=>(b.folder||'')===f?cover(b,i):'').join('');
@@ -465,28 +498,19 @@ function home(){if(view!=='home')return;
  /* at the top every folder is a shelf of its own; inside a folder its sub-folders sit on the shelf */
  const shelves=folder?shelf('',subfolders(folder).map(fold).join('')+inHere(folder))
   :subfolders('').map(f=>shelf(`<button data-go="${esc(f)}">${esc(f)}</button>`,subfolders(f).map(fold).join('')+inHere(f))).join('')+(inHere('')||!subfolders('').length?shelf(subfolders('').length?L('loose'):'',inHere('')):'');
- const now=folder||picking?null:todays();
- const top=now===null?'':`<input id="find" type="search" placeholder="${L('searchall')}" aria-label="${L('searchall')}"><div id="found"></div>
- <section class="today"><div class="row between"><b>${copUi()}</b><input type="date" id="rd" aria-label="${L('date')}" value="${day}"></div><small>${esc(now.names.join('، '))}</small>
- <div class="row">${hasTasbeha()?`<button class="gold" id="tas">${L('t_title')}</button>`:''}<button class="${hasTasbeha()?'':'gold'}" id="today">${L('today')}</button>${now.out.map((h,k)=>`<button data-sug="${k}">${esc(h.label)}</button>`).join('')}</div></section>`;
+ const top=folder||picking?'':`<input id="find" type="search" placeholder="${L('searchall')}" aria-label="${L('searchall')}"><div id="found"></div>`;
  const head=picking?`<header class="bar"><h1 class="name grow" id="picked">${L('selected',count(0))}</h1><button id="done">${L('done')}</button></header>`
-  :`<header class="bar">${cross(40)}<h1 class="name">${L('app')}</h1><span class="grow"></span><button data-settings>${L('settings')}</button></header>`;
+  :`<header class="bar"><button id="hubb">${L('back')}</button><h1 class="name grow">${L('h_lib')}</h1><button data-settings>${L('settings')}</button></header>`;
  $('#app').innerHTML=`${head}
- <div class="body">${folder?`<div class="row crumbs"><button data-go="">${L('home')}</button>`+folder.split('/').map((n,k,p)=>`<span>‹</span><button data-go="${esc(p.slice(0,k+1).join('/'))}">${esc(n)}</button>`).join('')+'</div>':''}
+ <div class="body">${folder?`<div class="row crumbs"><button data-go="">${L('h_lib')}</button>`+folder.split('/').map((n,k,p)=>`<span>‹</span><button data-go="${esc(p.slice(0,k+1).join('/'))}">${esc(n)}</button>`).join('')+'</div>':''}
  ${top}
  ${shelves}
  ${picking?'':`<div class="row"><button class="grow" id="svc">${L('service')}${service().length?` (${count(service().length)})`:''}</button><button class="grow" id="pick">${L('pickbtn')}</button>${folder?`<button id="rf">${L('rename')}</button><button id="df">${L('delfolder')}</button>`:''}</div>`}</div>
  ${picking?`<div class="selbar"><button class="pri grow" id="move">${L('move')}</button><button class="grow" id="all">${L('selectall')}</button><button class="grow danger" id="delm">${L('delete')}</button></div>`
  :`<details class="fab drop"><summary class="pri">+ ${L('add')}</summary><div class="menu"><button id="get">${L('getnew')}</button><button id="new">${L('newbook')}</button><label class="btn">${L('importfile')}<input type="file" id="imp" accept=".pptx,.json,.txt" multiple hidden></label><button id="nf">${L('newfolder')}</button></div></details>`}`;
-if($('#svc'))$('#svc').onclick=()=>playlist();
- document.querySelectorAll('[data-sug]').forEach(x=>x.onclick=()=>{const h=now.out[+x.dataset.sug];openAt(h.i,h.n)});
- if($('#find'))$('#find').oninput=e=>{const q=e.target.value.trim(),box=$('#found'),hits=q.length>1?findAll(q):[];
-  box.innerHTML=hits.map((h,k)=>`<div class="row hit"><button class="item grow" data-hit="${k}"><span>${esc(first(h.x))}<small> — ${esc(h.b.title)} › ${esc(h.x.sec||L('untitled'))}</small></span></button><button data-add="${k}">${L('addlist')}</button></div>`).join('')||(q.length>1?`<small>${L('noresults')}</small>`:'');
-  box.querySelectorAll('[data-hit]').forEach(x=>x.onclick=()=>{const h=hits[+x.dataset.hit];openAt(h.i,h.n)});
-  box.querySelectorAll('[data-add]').forEach(x=>x.onclick=()=>{const h=hits[+x.dataset.add];saveService([...store.get('cs.service',[]),{b:h.b.id,s:h.x.sec}]);x.disabled=true;x.textContent=L('added');$('#svc').textContent=`${L('service')} (${count(service().length)})`})};
-if($('#tas'))$('#tas').onclick=()=>{tas={kind:new Date().getHours()>=16?'ves':'mid',rite:null,extra:null,off:new Set()};tasbeha();scrollTo(0,0)};
-if($('#rd'))$('#rd').onchange=e=>{if(e.target.value){day=e.target.value;home()}};
-if($('#today'))$('#today').onclick=()=>{const r=readingsOf(day);if(!r.count)return msg(L('noread',r.label));TODAY=r;book(-1)};
+ if($('#svc'))$('#svc').onclick=()=>playlist();
+ if($('#hubb'))$('#hubb').onclick=()=>{library=false;folder='';home();scrollTo(0,0)};
+ if($('#find'))bindFind();
  document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>book(+b.dataset.open));
  bindFolders();if(picking)return;
  $('#get').onclick=getNew;
@@ -501,7 +525,7 @@ function book(i){view='book';const b=bk(i);bookFont=b.copFont||'';const sl=parse
  $('#app').innerHTML=`<header class="bar"><button id="back">${L('back')}</button><h1 class="name grow">${esc(b.title)}</h1><button id="ed">${L('edit')}</button></header>
  <div class="body"><div class="go"><button class="pri big" data-s="0">${L('present')}</button><button id="pv">${L('control')}</button></div>
  <div><small>${L('sections')}</small><div class="secs">${secs.map(x=>`<button class="item" data-s="${x.n}">${esc(x.s||L('untitled'))}<small>${x.n+1}</small></button>`).join('')}</div></div></div>`;
- $('#back').onclick=()=>{view='home';if(i>=0)folder=b.folder||'';home()};if(i<0)$('#ed').hidden=true;$('#ed').onclick=async()=>{if(await unlock())edit(i)};
+ $('#back').onclick=()=>{if(fromHub)return fromHub();view='home';if(i>=0)folder=b.folder||'';home()};if(i<0)$('#ed').hidden=true;$('#ed').onclick=async()=>{if(await unlock())edit(i)};
  $('#pv').onclick=async()=>{if(!(multi()&&await startDual(i)))presenter(i)};
  document.querySelectorAll('[data-s]').forEach(e=>e.onclick=()=>present(i,sl,+e.dataset.s))}
 /* adds or removes a markdown mark on the selected lines, keeping the ق: / م: prefix first */
@@ -731,9 +755,9 @@ function praise(){const info=tsDay(),all=choices(info);if(!tas.extra)tas.extra=n
  const parts=[],add=(label,text,tag='')=>{if(text)parts.push({key:parts.length+'|'+label,label,text,tag})};
  const extra=k=>{for(const e of picked(k))add(e.name,e.text,'opt')};
  const spot=()=>add(L('t_pickdox'),'# الذكصولوجيات\n{dox}','opt');
- const difnar=()=>{const day_=tsBlocks('ts-dif'+info.c.m).filter(x=>parseInt(x.name)===info.c.d),same=day_.filter(x=>nz(x.name).includes(info.adam?'ادام':'واطس')),b=same.length?same:day_;
+ const difnar=()=>{const day_=tsBlocks(info.kiahk&&info.c.m===4&&tsBook('ts-k-dif')?'ts-k-dif':'ts-dif'+info.c.m).filter(x=>parseInt(x.name)===info.c.d),same=day_.filter(x=>nz(x.name).includes(info.adam?'ادام':'واطس')),b=same.length?same:day_;
   for(const x of b)add(L('t_difnar'),x.text.replace(/^# .*/,'# '+L('t_difnar')),'day')};
- const today=()=>{const id=(info.kiahk&&tsBook('ts-k-d'+info.wd)?'ts-k-d':'ts-d')+info.wd;
+ const today=()=>{const id=info.kiahk&&tas.kind==='ves'&&info.wd===0&&tsBook('ts-k-satv')?'ts-k-satv':(info.kiahk&&tsBook('ts-k-d'+info.wd)?'ts-k-d':'ts-d')+info.wd;
   for(const x of tsBlocks(id)){add(x.name,x.text,'day');if(nz(x.name).includes('مقدمه الدفنار'))difnar()}};
  const base=tas.kind==='bakir'?'ts-bakir':info.kiahk?(tas.kind==='ves'?'ts-k-ves':'ts-k-mid'):tas.kind==='ves'?'ts-ves':'ts-mid';
  for(const b of tsBlocks(base)){const n=nz(b.name);
