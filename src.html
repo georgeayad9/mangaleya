@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20200%20200%22%20width%3D%22360%22%20height%3D%22360%22%3E%3Crect%20width%3D%22200%22%20height%3D%22200%22%20rx%3D%2244%22%20fill%3D%22%230f5c57%22/%3E%3Cpath%20d%3D%22M38%2066Q70%2052%20100%2070Q130%2052%20162%2066V112Q130%20100%20100%20118Q70%20100%2038%20112Z%22%20fill%3D%22%23f6efdc%22/%3E%3Cpath%20d%3D%22M100%2070V118%22%20stroke%3D%22%230f5c57%22%20stroke-width%3D%224%22/%3E%3Cpath%20d%3D%22M69.0%2074.2L69.0%2095.8%22%20stroke%3D%22%237a1f3d%22%20stroke-width%3D%224%22%20stroke-linecap%3D%22round%22/%3E%3Cpath%20d%3D%22M58.2%2085.0L79.8%2085.0%22%20stroke%3D%22%237a1f3d%22%20stroke-width%3D%224%22%20stroke-linecap%3D%22round%22/%3E%3Cpath%20d%3D%22M65.4%2074.2L72.6%2074.2%22%20stroke%3D%22%237a1f3d%22%20stroke-width%3D%224%22%20stroke-linecap%3D%22round%22/%3E%3Cpath%20d%3D%22M65.4%2095.8L72.6%2095.8%22%20stroke%3D%22%237a1f3d%22%20stroke-width%3D%224%22%20stroke-linecap%3D%22round%22/%3E%3Cpath%20d%3D%22M58.2%2081.4L58.2%2088.6%22%20stroke%3D%22%237a1f3d%22%20stroke-width%3D%224%22%20stroke-linecap%3D%22round%22/%3E%3Cpath%20d%3D%22M79.8%2081.4L79.8%2088.6%22%20stroke%3D%22%237a1f3d%22%20stroke-width%3D%224%22%20stroke-linecap%3D%22round%22/%3E%3Cpath%20d%3D%22M50%20126Q75%20116%20100%20131Q125%20116%20150%20126%22%20fill%3D%22none%22%20stroke%3D%22%23e9c46a%22%20stroke-width%3D%229%22%20stroke-linecap%3D%22round%22/%3E%3Cpath%20d%3D%22M100%20134V164M72%20170H128%22%20stroke%3D%22%23e9c46a%22%20stroke-width%3D%2211%22%20stroke-linecap%3D%22round%22/%3E%3Cpath%20d%3D%22M116%2082Q132%2076%20149%2079M116%2095Q132%2089%20149%2092%22%20stroke%3D%22%230f5c57%22%20stroke-width%3D%224%22%20fill%3D%22none%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E">
+<title>المنجلية</title>
+<meta name="claude:search" content="برنامج عرض شرائح نصية للكتب الكنسية على البروجيكتور والشاشة والموبايل. Arabic text-only slide presenter with editable books, password-locked editing, custom fonts and clicker support.">
+<style>
+/*FONTS*/
+:root{--bg:#eef4f2;--fg:#0f2e2c;--card:#fff;--line:#cfdedb;--accent:#0f5c57;--on:#fff;--mut:#4c6663;--gold:#e9c46a;--goldfg:#2b2105;--bar:#0f5c57}
+@media (prefers-color-scheme:dark){:root{--bg:#0b1b1a;--fg:#e6f2f0;--card:#122b29;--line:#26504c;--accent:#147a72;--mut:#9dbcb8;--bar:#0d4a46}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.7 var(--ui,AppTajawal),AppTajawal,AppCairo,sans-serif}
+main{margin:0;padding:0}h1{font-size:1.5rem;margin:.3em 0}h2{font-size:1.2rem;margin:0 0 10px}
+.bar{background:var(--bar);color:#fff;display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:14px max(16px,calc(50% - 560px))}
+.bar .name{font-family:AppAmiri,serif;font-size:2rem;font-weight:700;line-height:1.3;margin:0}.bar svg{color:var(--gold);flex:none}.bar .grow{flex:1;min-width:0;text-align:center}.bar .name,.ptop .ttl{overflow-wrap:anywhere}.bar .name.grow{font-size:1.5rem}
+.bar button,.bar input{background:transparent;color:#fff;border-color:#fff6;width:auto}.bar input{color-scheme:dark}.bar button.gold{background:var(--gold);color:var(--goldfg);border-color:var(--gold);font-weight:700}
+.body{max-width:1152px;margin:0 auto;padding:22px 16px 40px;display:flex;flex-direction:column;gap:22px}
+.shelf{border-bottom:6px solid var(--line);padding-bottom:14px}.shelf h2 button{border:0;background:none;padding:0;font-weight:700}
+.books{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:20px 18px;align-items:start}
+.bk{display:flex;flex-direction:column;gap:6px;text-align:center}.bk small{color:var(--mut);opacity:1}
+.cover{position:relative;height:200px;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:12px;border:0;border-radius:6px 14px 14px 6px;color:#fff;overflow:hidden;cursor:pointer;text-align:center}
+.cover svg{color:var(--gold);flex:none}.cover span{font-family:AppAmiri,serif;font-size:1.45rem;font-weight:700;line-height:1.4;overflow-wrap:anywhere}
+.cover.fold{background:var(--card);color:var(--fg);border:2px solid var(--accent)}.cover.add{background:var(--card);color:var(--fg);border:2px dashed var(--accent)}
+.cover input{position:absolute;top:10px;inset-inline-start:10px;width:22px;height:22px}
+.secs{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}.secs .item{margin:0}
+dialog.wide{width:min(94vw,560px);max-height:90vh}.smp{font-size:1.4rem;line-height:1.6;margin:0 0 10px;text-align:center}
+button,.btn{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:10px;padding:8px 14px;cursor:pointer}
+button.pri{background:var(--accent);color:var(--on);border-color:var(--accent);font-weight:700}button.dk{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row.between{justify-content:space-between}
+.item{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:start;margin:6px 0;padding:14px}
+input,select,textarea{font:inherit;width:100%;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg)}
+textarea{min-height:50vh;line-height:2}small{opacity:.7}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--fg);width:min(92vw,360px)}
+#stage{position:fixed;inset:0;z-index:10;display:none;align-items:center;justify-content:center;background:#000;color:#fff;user-select:none;touch-action:none}
+#stage.on{display:flex}#frame{display:flex;flex-direction:column;padding:1.5% 2%}.th{background:#000;color:#fff}.th.cream{background:#f6efdc;color:#1c140c}.th.blue{background:#0b1e3f;color:#fff}#stage.th.cream{background:#f6efdc;color:#1c140c}#stage.th.blue{background:#0b1e3f;color:#fff}
+.cols{direction:rtl;width:100%;display:grid;gap:.25em .8em;grid-template-columns:minmax(0,1fr)}.wide .cols.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.wide .cols.two>.cop{grid-column:1/-1}.wide .cols.two>.mar{border-inline-start:2px solid;padding-inline-start:.4em}.cols.bold{font-weight:700}.cols>.head{grid-column:1/-1}.cols .h2{font-size:1.2em;font-weight:700;color:var(--hl)}.cols .h3{font-size:1em;font-weight:700;color:var(--hl);opacity:.85}
+.cols .li{text-align:start}.cols b{font-weight:800;color:var(--hl)}.th{--hl:#ffc000;--c2:#ffff99;--c3:#ccecff}.th.cream{--hl:#8a1f2b;--c2:#7a5200;--c3:#155a86}.th .cols{color:var(--c1,inherit)}.cols .c2{color:var(--c2)}.cols .c3{color:var(--c3)}.cols .c4{color:var(--hl)}
+.tb{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.tb button{padding:2px 10px}#x{min-height:42vh}#prev{margin:8px 0}
+.crumbs button{padding:2px 8px}.item input{width:auto;margin-inline-end:8px}
+.cols>div{text-align:center;white-space:pre-wrap;line-height:1.45;overflow-wrap:break-word}.cols>.ar,.cols>.mar{text-align:start}.cols.one>div{text-align:center}
+main.pres{display:grid;grid-template-columns:280px minmax(0,1fr);grid-template-rows:minmax(0,1fr);height:100vh;height:100dvh}
+.toc{display:flex;flex-direction:column;gap:8px;min-height:0;padding:14px 12px;background:var(--bar);color:#fff}.toc .brand{display:flex;gap:10px;align-items:center;font-family:AppAmiri,serif;font-size:1.5rem;font-weight:700}.toc .brand svg{color:var(--gold)}
+.toc #q{flex:none;background:#fff;color:#0f2e2c}#list{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:4px;position:relative}
+#list button{flex:none;display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:start;border:0;background:transparent;color:#fff;padding:9px 12px}#list button i{font-style:normal;font-size:.8rem;opacity:.8}#list button:hover{background:#fff1}
+#list .on,#list .on:hover{background:var(--gold);color:var(--goldfg);font-weight:700}
+.pmain{display:flex;flex-direction:column;gap:12px;padding:14px;min-width:0;min-height:0}
+.ptop{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.ptop .ttl{flex:1;min-width:0;font-family:AppAmiri,serif;font-size:1.5rem}
+.nowbox{flex:1;min-height:140px;container-type:size;display:flex;align-items:center;justify-content:center}.nowbox #now{width:min(100cqw,calc(100cqh * var(--r,1.7778)))}
+.pctl{display:flex;gap:14px;align-items:stretch;justify-content:center}.pctl>button{min-height:110px;font-size:1.4rem;border-radius:16px;width:170px}.pctl>button.pri{width:280px;font-size:1.9rem}
+.nx{width:210px;text-align:center}.info{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:6px;flex:1}
+.pmore{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;justify-content:center}
+kbd{font:inherit;font-size:.75rem;line-height:1.5;display:inline-block;min-width:1.7em;padding:0 5px;margin-inline-start:8px;border:1px solid;border-radius:5px;opacity:.65;font-weight:400}
+.keys{width:100%;border-collapse:collapse;margin-bottom:12px}.keys td{padding:4px 0;border-bottom:1px solid var(--line)}.keys td:last-child{text-align:end}.keys kbd{opacity:1;font-size:.85rem}
+.pv{direction:rtl;contain:size;width:100%;border-radius:12px;padding:1.5%;display:flex;align-items:center;justify-content:center;overflow:hidden;border:1px solid var(--line)}
+.pv.next{opacity:.75}.chk{display:inline-flex;gap:5px;align-items:center}.chk input{width:auto}.chk input[type=color]{width:36px;height:30px;padding:2px}
+@media(hover:none){kbd{display:none}}
+@media(max-width:700px){main.pres{display:flex;flex-direction:column;height:auto;min-height:100dvh;padding:10px;gap:10px}.pmain{display:contents}kbd{display:none}
+.ptop{order:1;gap:6px}.ptop button{padding:6px 10px}.ptop #help{display:none}.ptop .ttl{min-width:140px;font-size:1.2rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nowbox{order:2;flex:none;container-type:normal}.nowbox #now{width:100%}.toc{order:3;height:38dvh;min-height:200px;border-radius:12px;padding:10px}.toc .brand{display:none}
+.pctl{order:4;position:sticky;bottom:0;background:var(--bg);padding:6px 0;gap:10px}.pctl>button,.pctl>button.pri{flex:1;width:auto;min-height:78px}.nx,.info{display:none}.pmore{order:5}.cover{height:170px}}
+#date{flex:1;text-align:center}#head{display:flex;justify-content:space-between;gap:12px;font-size:clamp(12px,2.4vh,26px);opacity:.6}
+#box{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
+#text{width:100%}
+#black{position:absolute;inset:0;background:#000;display:none}
+#tools{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);display:flex;gap:6px;white-space:nowrap;transition:opacity .3s}
+#tools button{background:#333c;color:#fff;border-color:#fff3;padding:4px 14px}#tools.hide{opacity:0;pointer-events:none}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<div id="stage" dir="rtl">
+ <div id="frame"><div id="head"><span id="sec"></span><span id="date"></span><span id="num" dir="ltr"></span></div>
+ <div id="box"></div></div>
+ <div id="black"></div>
+ <div id="tools"><button data-a="prev">→ السابق</button><button data-a="next">التالي ←</button><button data-a="small">أ−</button><button data-a="big">أ+</button><button data-a="black">إخفاء</button><button data-a="full">ملء الشاشة</button><button data-a="exit">خروج</button></div>
+</div>
+<dialog id="dlg"></dialog>
+<script>/*JSZIP*/</script>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}}};
+const SAMPLE=[{id:'demo',title:'كتاب تجريبي',text:`# الصلاة الربانية
+أبانا الذي في السموات،
+ليتقدس اسمك، ليأت ملكوتك،
+لتكن مشيئتك، كما في السماء كذلك على الأرض.
+
+خبزنا الذي للغد أعطنا اليوم،
+واغفر لنا ذنوبنا كما نغفر نحن أيضًا للمذنبين إلينا.
+
+ولا تدخلنا في تجربة، لكن نجنا من الشرير،
+بالمسيح يسوع ربنا،
+لأن لك الملك والقوة والمجد إلى الأبد. آمين.
+
+# مزمور ١٣٣
+هُوَذَا مَا أَحْسَنَ وَمَا أَجْمَلَ
+أَنْ يَسْكُنَ الإِخْوَةُ مَعًا!
+
+مِثْلُ الدُّهْنِ الطَّيِّبِ عَلَى الرَّأْسِ،
+النَّازِلِ عَلَى اللِّحْيَةِ، لِحْيَةِ هَارُونَ،
+النَّازِلِ إِلَى طَرَفِ ثِيَابِهِ.
+
+مِثْلُ نَدَى حَرْمُونَ النَّازِلِ عَلَى جَبَلِ صِهْيَوْنَ.
+لأَنَّهُ هُنَاكَ أَمَرَ الرَّبُّ بِالْبَرَكَةِ،
+حَيَاةٍ إِلَى الأَبَدِ.
+
+# مزمور ١١٧
+سَبِّحُوا الرَّبَّ يَا كُلَّ الأُمَمِ.
+حَمِّدُوهُ يَا كُلَّ الشُّعُوبِ.
+
+لأَنَّ رَحْمَتَهُ قَدْ قَوِيَتْ عَلَيْنَا،
+وَأَمَانَةُ الرَّبِّ إِلَى الدَّهْرِ. هَلِّلُويَا.`}];
+SAMPLE.push({id:'demo-langs',title:'تجربة التلات لغات',text:`# باسم الآب
+باسم الآب والابن والروح القدس،
+إله واحد. آمين.
+ق:Ϧⲉⲛ ⲫ̀ⲣⲁⲛ ⲙ̀Ⲫⲓⲱⲧ ⲛⲉⲙ Ⲡ̀ϣⲏⲣⲓ ⲛⲉⲙ Ⲡⲓⲡ̀ⲛⲉⲩⲙⲁ ⲉⲑⲟⲩⲁⲃ
+ق:ⲟⲩⲛⲟⲩϯ ⲛ̀ⲟⲩⲱⲧ. Ⲁⲙⲏⲛ.
+م:خين إفران إم إفيوت نيم إبشيري نيم بي إبنفما إثؤواب
+م:أونوتي إن أوأوت. آمين.
+
+# يارب ارحم
+يارب ارحم.
+ق:Ⲕⲩⲣⲓⲉ ⲉ̀ⲗⲉⲏⲥⲟⲛ.
+م:كيرياليسون.
+
+# التاريخ
+اليوم {التاريخ}
+الموافق {التاريخ_القبطي}`});
+const LIBRARY=/*LIBRARY*/null;
+let books=store.get('cs.books',LIBRARY?[]:SAMPLE), cfg={font:'AppAmiri',copFont:'AppCoptic',theme:'',scale:1,langs:{ar:true,cop:true,mar:true},showDate:false,...store.get('cs.cfg',{})}, unlocked=false, fonts=[];
+Object.assign(cfg,{split:cfg.split??.075,ratio:cfg.ratio||'16:9',ui:cfg.ui||'AppTajawal',bold:cfg.bold??true});
+if(!store.get('cs.v3')){cfg.font='Times New Roman';cfg.copFont='auto';store.set('cs.cfg',cfg);store.set('cs.v3',1)}
+if(!store.get('cs.v4')){cfg.ui='AppTajawal';store.set('cs.cfg',cfg);store.set('cs.v4',1)}
+const STR=/*STR*/{};
+const en=()=>cfg.lang==='en';
+const L=(k,...a)=>STR[k][en()?1:0].replace(/\{(\d)\}/g,(_,i)=>a[i]);
+const EN_CM=['Thout','Paopi','Hathor','Koiak','Tobi','Meshir','Paremhat','Parmouti','Pashons','Paoni','Epip','Mesori','Nasie'];
+const monthName=m=>en()?EN_CM[m-1]:CM[m-1];
+const count=n=>en()?String(n):num(n);
+function applyLang(){const h=document.documentElement;h.lang=en()?'en':'ar';h.dir=en()?'ltr':'rtl';document.title=L('app');
+ $('#tools').dir=h.dir;const names={prev:(en()?'← ':'→ ')+L('prev'),next:L('next')+(en()?' →':' ←'),black:L('blank'),full:L('full'),exit:L('exit')};
+ for(const [a,n] of Object.entries(names))$(`#tools [data-a="${a}"]`).textContent=n}
+const FONTS=[['AppTajawal','تجوال'],['Times New Roman','Times New Roman'],['AppAmiri','أميري'],['AppCairo','القاهرة'],['Arial','Arial'],['Tahoma','Tahoma']];
+const COPTIC=[['auto','auto'],['CSNewAthanasius','CS New Athanasius'],['CSAvvaShenouda','CS Avva Shenouda'],['Athanasius','Athanasius'],['AvvaShenouda','Avva Shenouda'],['Abraam','Abraam'],['AvvaMarcos','Avva Marcos'],['AppCoptic','Noto Coptic (يونيكود)']];
+let bookFont='';
+const copStack=()=>[cfg.copFont==='auto'?bookFont:cfg.copFont,'AppCoptic'].filter(Boolean).map(f=>`"${f}"`).join(',')+',serif';
+const arStack=()=>`"${cfg.font}",AppAmiri,serif`;
+const ratio=(w,h)=>cfg.ratio==='4:3'?4/3:cfg.ratio==='16:9'?16/9:w/h;
+const COLORS=[['c1','الخورس الأول','#ffffff'],['c2','الخورس التاني / الشعب','#ffff99'],['c3','الشماس','#ccecff'],['hl','العناوين','#ffc000']];
+function applyUi(){applyLang();let el=$('#clr');if(!el){el=document.createElement('style');el.id='clr';document.head.append(el)}
+ el.textContent='.th,.th.cream,.th.blue{'+Object.entries(cfg.colors||{}).map(([k,v])=>`--${k}:${v}`).join(';')+'}';document.body.style.setProperty('--ui',`"${cfg.ui}"`)}
+if(!LIBRARY&&!books.some(b=>b.id==='demo-langs')&&!store.get('cs.v2'))books.push(SAMPLE[1]);store.set('cs.v2',1);
+const LANGS=[['ar','عربي'],['mar','قبطي معرب'],['cop','قبطي']];
+/* dates: day is the chosen Gregorian date, today by default */
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+let day=iso(new Date());
+const CM=['توت','بابه','هاتور','كيهك','طوبه','أمشير','برمهات','برموده','بشنس','بؤونه','أبيب','مسرى','النسيء'];
+function coptic(v){const [y,m,d]=v.split('-').map(Number);const jdn=Math.round(Date.UTC(y,m-1,d)/864e5)+2440588;
+ const Y=Math.floor((4*(jdn-1825030)+1463)/1461),n=jdn-(1825030+365*(Y-1)+Math.floor(Y/4));return {y:Y,m:Math.floor(n/30)+1,d:n%30+1}}
+const num=n=>n.toLocaleString('ar-EG',{useGrouping:false});
+/* dates inside slides stay Arabic; the interface follows its own language */
+const copText=()=>{const c=coptic(day);return `${num(c.d)} ${CM[c.m-1]} ${num(c.y)} ش`};
+const copUi=()=>{if(!en())return copText();const c=coptic(day);return `${c.d} ${EN_CM[c.m-1]} ${c.y} AM`};
+const gregText=()=>new Date(day+'T12:00:00').toLocaleDateString('ar-EG',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+const saveBooks=async()=>{try{const db=await idb();await new Promise((res,rej)=>{const t=db.transaction('data','readwrite');t.objectStore('data').put(books,'books');t.oncomplete=res;t.onerror=t.onabort=()=>rej(t.error)});localStorage.removeItem('cs.books')}
+ catch{if(!store.set('cs.books',books))msg(L('savefail'))}};
+async function loadBooks(){try{const db=await idb();const saved=await new Promise((res,rej)=>{const g=db.transaction('data').objectStore('data').get('books');g.onsuccess=()=>res(g.result);g.onerror=()=>rej(g.error)});if(saved)books=saved}catch{}}
+const saveCfg=()=>store.set('cs.cfg',cfg);
+/* "# " = section, blank line = new slide, "ق:" Coptic, "م:" Arabized Coptic */
+function parse(t){const out=[];let sec='',cur=null;const flush=()=>{if(cur)out.push(cur);cur=null};
+ for(const l of t.replace(/\r/g,'').split('\n')){if(l.startsWith('# ')){flush();sec=l.slice(2).trim()}else if(!l.trim()||l.trim()==='---')flush();else{cur??={sec,head:[],ar:[],cop:[],mar:[]};
+  if(/^#{2,3} /.test(l)){cur.head.push(l);continue}
+  const m=l.match(/^\s*(ق|م):\s?(.*)$/);if(m)cur[m[1]==='ق'?'cop':'mar'].push(m[2]);else cur.ar.push(l)}}flush();return out}
+const plain=t=>t.replace(/^>{1,3}\s+/,'').replace(/^(#{2,3}|[-•]|\d+\.)\s+/,'').replace(/\*\*/g,'');
+const first=s=>plain(s.head?.[0]||s.ar[0]||s.mar[0]||s.cop[0]||'').replace(/\{[^}]*\}/g,'…').slice(0,60);
+/* one line of markdown; Coptic is left exactly as typed because legacy fonts use punctuation as letters */
+function md(line,coptic){const t=esc(line.replaceAll('{التاريخ_القبطي}',copText()).replaceAll('{التاريخ}',gregText()));const c=t.match(/^((?:&gt;){1,3}) ?(.*)/);if(c)return `<div class="c${c[1].length/4+1}">${md(c[2].replace(/&(gt|lt|amp|quot);/g,(_,e)=>({gt:'>',lt:'<',amp:'&',quot:'"'})[e]),coptic)}</div>`;
+ if(coptic)return `<div>${t}</div>`;
+ const inline=x=>x.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');let m;
+ if(m=t.match(/^(#{2,3}) (.*)/))return `<div class="h${m[1].length}">${inline(m[2])}</div>`;
+ if(m=t.match(/^(?:([-•])|(\d+)\.) (.*)/))return `<div class="li"><span>${m[1]?'•':num(+m[2])+'.'}</span> ${inline(m[3])}</div>`;
+ return `<div>${inline(t)}</div>`}
+/* draws one slide into box and fits the font size */
+function build(box,slide){box.innerHTML='';let ls=LANGS.filter(([k])=>cfg.langs[k]&&slide[k].length);if(!ls.length)ls=LANGS.filter(([k])=>slide[k].length).slice(0,1);
+ const wrap=document.createElement('div'),side=ls.filter(([k])=>k!=='cop').length;wrap.className='cols'+(side===2?' two':'')+(ls.length===1?' one':'')+(cfg.bold?' bold':'');
+ ls.sort((a,b)=>['cop','ar','mar'].indexOf(a[0])-['cop','ar','mar'].indexOf(b[0]));
+ for(const [k] of ls){const d=document.createElement('div');d.className=k;d.dir=k==='cop'?'ltr':'rtl';d.style.fontFamily=k==='cop'?copStack():arStack();
+  d.innerHTML=slide[k].map(l=>md(l,k==='cop')).join('');wrap.append(d)}
+ if(slide.head?.length){const h=document.createElement('div');h.className='head';h.dir='rtl';h.style.fontFamily=arStack();h.innerHTML=slide.head.map(l=>md(l)).join('');wrap.prepend(h)}
+ box.classList.toggle('wide',box.clientWidth>box.clientHeight);box.append(wrap);
+ return size=>{wrap.style.fontSize=size+'px';return wrap.offsetHeight<=box.clientHeight*.96&&[...wrap.children,wrap].every(e=>e.scrollWidth<=e.clientWidth+1)}}
+function render(box,slide){if(!slide){box.innerHTML='';return}const fits=build(box,slide);let lo=6,hi=Math.max(6,Math.round(box.clientHeight*.14*cfg.scale));
+ while(lo<hi){const m=Math.ceil((lo+hi)/2);if(fits(m))lo=m;else hi=m-1}fits(lo)}
+/* long slides: cut every language at about the same place, preferring punctuation */
+const LEVELS={0:'split0',.055:'split1',.075:'split2',.095:'split3'};
+function cut(text,k){const gaps=[...text.matchAll(/\s+/g)],out=[];let from=0;const step=text.length/k;
+ for(let i=1;i<k;i++){let best=null,score=Infinity;for(const g of gaps){if(g.index<=from)continue;const punct=/[.:@،؛!؟]/.test(text[g.index-1])||g[0].includes('\n');const v=Math.abs(g.index-step*i)-(punct?step*.25:0);if(v<score){score=v;best=g}}
+  if(!best)break;out.push(text.slice(from,best.index));from=best.index+best[0].length}
+ out.push(text.slice(from));while(out.length<k)out.push('');return out}
+/* when a coloured line is cut in two, the second half gets the same mark */
+function keepColour(text,chunks){let pos=0;return chunks.map(ch=>{if(!ch)return ch;const at=text.indexOf(ch,pos);pos=at+ch.length;const start=text.lastIndexOf('\n',at-1)+1,m=text.slice(start).match(/^>{1,3} /);return m&&at>start?m[0]+ch:ch})}
+const parts=(sl,k)=>{const c={};for(const [l] of LANGS){const t=sl[l].join('\n');c[l]=keepColour(t,cut(t,k))}return Array.from({length:k},(_,i)=>{const p={sec:sl.sec,head:sl.head};for(const [l] of LANGS)p[l]=c[l][i]?c[l][i].split('\n'):[];return p}).filter(p=>LANGS.some(([l])=>cfg.langs[l]&&p[l].length))};
+function expand(list,r){const plain=()=>list.map((x,src)=>({...x,src,part:1,parts:1}));if(!+cfg.split)return plain();
+ const box=document.createElement('div');box.style.cssText='position:fixed;left:-9999px;top:0;display:flex;align-items:center;overflow:hidden;visibility:hidden';
+ const w=r>=1?1280:720*r,h=w/r,min=Math.min(w*9/16,h)*cfg.split;box.style.width=w*.96+'px';box.style.height=h*.9+'px';document.body.append(box);const out=[];
+ list.forEach((x,src)=>{let got=[x];if(!build(box,x)(min))for(let k=2;k<=10;k++){got=parts(x,k);if(got.every(p=>build(box,p)(min)))break}
+  got.forEach((p,i)=>out.push({...p,src,part:i+1,parts:got.length}))});box.remove();return out}
+/* dialogs */
+const cross=n=>`<svg aria-hidden="true" width="${n}" height="${n}" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M20 7v26M7 20h26M16 7h8M16 33h8M7 16v8M33 16v8"/><circle cx="20" cy="20" r="5"/></svg>`;
+const COVERS=['#7a1f3d','#1f4e79','#5b3b8c','#8a4b12','#0f5c57','#6d2e1f','#2b2b33'];
+const coverColor=t=>COVERS[[...t].reduce((h,c)=>(h*31+c.codePointAt(0))>>>0,7)%COVERS.length];
+function ask(html,ok=L('ok')){return new Promise(res=>{const d=$('#dlg');d.innerHTML=`<form method="dialog">${html}<div class="row" style="margin-top:12px"><button class="pri" value="ok">${ok}</button><button value="no" formnovalidate>${L('cancel')}</button></div></form>`;d.returnValue='';d.onclose=()=>res(d.returnValue==='ok'?d:null);d.showModal()})}
+const msg=t=>ask(`<p style="white-space:pre-wrap">${esc(t)}</p>`);
+async function hash(s){if(crypto.subtle){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}let h=5381;for(const c of s)h=(h*33^c.codePointAt(0))>>>0;return 'x'+h}
+async function unlock(){if(unlocked)return true;const saved=store.get('cs.pass',null);
+ const d=await ask(`<p>${L(saved?'pw':'pwnew')}</p><input type="password" id="pw" required minlength="4" autofocus>`);if(!d)return false;
+ const h=await hash($('#pw').value);if(!saved){store.set('cs.pass',h);return unlocked=true}if(h===saved)return unlocked=true;await msg(L('pwbad'));return false}
+/* fonts kept in IndexedDB */
+const idb=()=>new Promise((res,rej)=>{const r=indexedDB.open('cs',2);r.onupgradeneeded=()=>{for(const n of ['fonts','data'])if(!r.result.objectStoreNames.contains(n))r.result.createObjectStore(n)};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+async function addFont(name,buf){const f=new FontFace(name,buf);await f.load();document.fonts.add(f);if(!fonts.includes(name))fonts.push(name)}
+async function loadFonts(){try{const db=await idb(),s=db.transaction('fonts').objectStore('fonts');const k=s.getAllKeys();k.onsuccess=()=>k.result.forEach(n=>{const g=db.transaction('fonts').objectStore('fonts').get(n);g.onsuccess=()=>addFont(n,g.result).then(()=>{home();if(SCREEN&&S[cur])drawStage()})})}catch{}}
+async function upload(file){const name=file.name.replace(/\.[^.]+$/,''),buf=await file.arrayBuffer();
+ try{await addFont(name,buf.slice(0))}catch{return msg(L('badfont'))}
+ cfg.font=name;saveCfg();try{(await idb()).transaction('fonts','readwrite').objectStore('fonts').put(buf,name)}catch{msg(L('fontmem'))}home();draw()}
+/* backup, restore and the books shipped inside the program */
+const b64=buf=>{const u=new Uint8Array(buf);let t='';for(let i=0;i<u.length;i+=32768)t+=String.fromCharCode(...u.subarray(i,i+32768));return btoa(t)};
+const unb64=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0)).buffer;
+async function storedFonts(){try{const db=await idb();return await new Promise(res=>{const out=[],g=db.transaction('fonts').objectStore('fonts').openCursor();g.onsuccess=()=>{const c=g.result;if(!c)return res(out);out.push({name:c.key,data:b64(c.value)});c.continue()};g.onerror=()=>res(out)})}catch{return []}}
+async function keepFonts(list=[]){for(const f of list){try{const buf=unb64(f.data);await addFont(f.name,buf.slice(0));(await idb()).transaction('fonts','readwrite').objectStore('fonts').put(buf,f.name)}catch{}}}
+/* a normal page downloads the file; inside the claude.ai viewer the downloads capability does it */
+async function saveFile(name,text){if(window.self===window.top){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'application/json'}));a.download=name;a.click();return true}
+ const d=await window.claude?.use?.('downloads');if(!d)return false;try{await d.save({filename:name,data:text})}catch{}return true}
+async function backup(){const data={app:'mangaleya',v:1,books,folders:allFolders(),cfg,fonts:await storedFonts()};
+ const text=JSON.stringify(data);if(await saveFile(`mangaleya-backup-${iso(new Date())}.json`,text))return;
+ if(await ask(`<p>${L('copyhelp')}</p><textarea style="min-height:30vh" id="j">${esc(text)}</textarea>`,L('copy')))navigator.clipboard.writeText(text).catch(()=>{})}
+const isBook=b=>b&&typeof b.title==='string'&&typeof b.text==='string';
+async function restore(data){if(data?.app!=='mangaleya'||!Array.isArray(data.books)||!data.books.every(isBook))return msg(L('badbackup'));
+ if(!await ask(`<p>${L('restoreq',count(data.books.length))}</p>`))return;
+ for(const b of data.books){b.id=String(b.id||'b'+Date.now()+Math.random());const k=books.findIndex(x=>x.id===b.id);if(k<0)books.push(b);else books[k]=b}
+ store.set('cs.folders',[...new Set([...allFolders(),...(data.folders||[])])]);await keepFonts(data.fonts);
+ Object.assign(cfg,data.cfg||{});saveCfg();await saveBooks();applyUi();view='home';folder='';home();await msg(L('restored'))}
+/* adds shipped books once; a shipped book the user never edited also follows later corrections */
+const stamp=t=>{let h=5381;for(const c of t)h=(h*33^c.codePointAt(0))>>>0;return h};
+async function seed(){if(!LIBRARY)return;const seen=store.get('cs.seeded',{});let changed=false;
+ for(const b of LIBRARY.books){const now=stamp(b.text),k=books.findIndex(x=>x.id===b.id);
+  if(!(b.id in seen)){if(k<0){books.push({...b});changed=true}}else if(k>=0&&seen[b.id]!==now&&stamp(books[k].text)===seen[b.id]){books[k]={...books[k],text:b.text,title:b.title,copFont:b.copFont};changed=true}
+  seen[b.id]=now}
+ if(!store.get('cs.libfonts')){await keepFonts(LIBRARY.fonts);store.set('cs.libfonts',1)}
+ if(changed){store.set('cs.folders',[...new Set([...allFolders(),...(LIBRARY.folders||[])])]);await saveBooks()}
+ store.set('cs.seeded',seen)}
+/* install as an app */
+let installer=null;
+const installed=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const apple=()=>/iphone|ipad|ipod/i.test(navigator.userAgent)||/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1;
+const canInstall=()=>window.self===window.top&&location.protocol==='https:'&&!installed()&&!!(installer||apple());
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();installer=e;home()});
+addEventListener('appinstalled',()=>{installer=null;home()});
+async function install(){if(!installer)return msg(L('ioshelp'));installer.prompt();await installer.userChoice.catch(()=>{});installer=null;home()}
+/* settings */
+function settings(){const d=$('#dlg');const opts=(list,c)=>[...list,...fonts.map(f=>[f,f])].map(([v,l])=>`<option value="${esc(v)}" ${v===c?'selected':''}>${esc(v==='auto'?L('s_auto'):({AppTajawal:'Tajawal',AppAmiri:'Amiri',AppCairo:'Cairo'})[v]&&en()?v.slice(3):l)}</option>`).join('');
+ const sel=(k,label,list)=>`<label>${label}<select data-k="${k}">${opts(list,cfg[k])}</select></label>`;
+ const paint=()=>{$('#s-ar').style.fontFamily=arStack();$('#s-cop').style.fontFamily=copStack();$('#s-ui').style.fontFamily=`"${cfg.ui}",sans-serif`};
+ d.className='wide';d.innerHTML=`<form method="dialog">${sel('font',L('s_font'),FONTS)}<p class="smp" id="s-ar" dir="rtl">${L('s_sample')}</p>
+ ${sel('copFont',L('s_cop'),COPTIC)}<p class="smp" id="s-cop" dir="ltr">${bookFont?'Ten;ynou `e`pswi':'Ⲧⲉⲛ ⲑⲏⲛⲟⲩ'}</p>
+ ${sel('ui',L('s_ui'),FONTS)}<p class="smp" id="s-ui">${L('s_uisample')}</p>
+ <label>${L('s_ratio')}<select data-k="ratio">${[['16:9','16:9'],['4:3','4:3'],['auto',L('s_fit')]].map(([v,l])=>`<option value="${v}" ${v===cfg.ratio?'selected':''}>${l}</option>`).join('')}</select></label>
+ <label>${L('s_split')}<select data-k="split">${Object.entries(LEVELS).sort((a,b)=>a[0]-b[0]).map(([v,l])=>`<option value="${v}" ${+v===+cfg.split?'selected':''}>${L(l)}</option>`).join('')}</select></label>
+ <label>${L('s_theme')}<select data-k="theme">${[['',L('black')],['cream',L('cream')],['blue',L('navy')]].map(([v,l])=>`<option value="${v}" ${v===cfg.theme?'selected':''}>${l}</option>`).join('')}</select></label>
+ <p class="row">${COLORS.map(([k,l,d])=>`<label class="chk"><input type="color" data-c="${k}" value="${cfg.colors?.[k]||d}">${L(k)}</label>`).join(' ')}<button type="button" id="rc">${L('s_reset')}</button></p>
+ <p><label class="chk"><input type="checkbox" id="flip" ${cfg.flip?'checked':''}>${L('s_flip')}</label></p>
+ <p class="chk"><label class="chk"><input type="checkbox" id="bold" ${cfg.bold?'checked':''}>${L('s_bold')}</label></p><p class="row">${langBoxes()}</p>
+ <p class="row"><button type="button" id="bk">${L('backup')}</button><label class="btn">${L('restore')}<input type="file" id="rs" accept=".json" hidden></label><small>${L('backupnote')}</small></p>
+ <div class="row"><label class="btn">${L('s_upload')}<input type="file" id="fnt" accept=".ttf,.otf,.woff,.woff2" hidden></label><button class="pri">${L('done')}</button></div></form>`;
+ const changed=()=>{saveCfg();applyUi();paint();draw()};
+ $('#bk').onclick=backup;
+ $('#rs').onchange=async e=>{const f=e.target.files[0];if(!f)return;let data=null;try{data=JSON.parse(await f.text())}catch{}d.close();await new Promise(r=>setTimeout(r,50));if(await unlock())await restore(data)};
+ d.querySelectorAll('[data-c]').forEach(e=>e.oninput=()=>{(cfg.colors??={})[e.dataset.c]=e.value;changed()});$('#rc').onclick=()=>{cfg.colors={};changed();settings()};
+ d.querySelectorAll('[data-k]').forEach(e=>e.onchange=()=>{cfg[e.dataset.k]=e.value;changed()});$('#flip').onchange=e=>{cfg.flip=e.target.checked;changed()};$('#bold').onchange=e=>{cfg.bold=e.target.checked;changed()};
+ $('#fnt').onchange=async e=>{if(e.target.files[0]){await upload(e.target.files[0]);if(d.open)settings()}};
+ bindLangs(()=>{document.querySelectorAll('[data-l]').forEach(c=>c.checked=cfg.langs[c.dataset.l]);draw()});
+ d.onclose=()=>{d.className=''};if(!d.open)d.showModal();paint()}
+addEventListener('click',e=>{if(e.target.closest('[data-settings]'))settings()});
+/* screens */
+let view='home';
+const langBoxes=()=>LANGS.map(([k,n])=>`<label class="chk"><input type="checkbox" data-l="${k}" ${cfg.langs[k]?'checked':''}>${L('l_'+k)}</label>`).join(' ');
+function bindLangs(after){document.querySelectorAll('[data-l]').forEach(c=>c.onchange=()=>{cfg.langs[c.dataset.l]=c.checked;if(!Object.values(cfg.langs).some(Boolean)){cfg.langs[c.dataset.l]=true;c.checked=true}saveCfg();after?.()})}
+/* folders: a book's folder is a path like "الأجبية/النهار"; empty folders are remembered separately */
+let folder='',picking=false;
+const inside=(path,f)=>path===f||path.startsWith(f+'/');
+const allFolders=()=>[...new Set([...store.get('cs.folders',[]),...books.map(b=>b.folder||'')].filter(Boolean).flatMap(f=>f.split('/').map((_,k,p)=>p.slice(0,k+1).join('/'))))].sort((a,b)=>a.localeCompare(b,'ar'));
+const subfolders=f=>allFolders().filter(x=>x.slice(0,x.lastIndexOf('/')<0?0:x.lastIndexOf('/'))===f);
+async function folderName(label,value=''){const d=await ask(`<p>${label}</p><input id="fn" required value="${esc(value)}">`);return d?$('#fn').value.replaceAll('/','-').trim():''}
+/* moves a folder and everything in it to a new path */
+function repath(from,to){const fix=p=>inside(p,from)?(to+p.slice(from.length)).replace(/^\//,''):p;const list=allFolders().map(fix);
+ for(const b of books)b.folder=fix(b.folder||'');store.set('cs.folders',[...new Set(list.filter(Boolean))]);folder=to;saveBooks()}
+const parent=f=>f.includes('/')?f.slice(0,f.lastIndexOf('/')):'';
+function bindFolders(){document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{folder=b.dataset.go;home()});
+ if(picking){$('#done').onclick=()=>{picking=false;home()};$('#move').onclick=()=>{const to=$('#dest').value;store.set('cs.folders',allFolders());
+   document.querySelectorAll('[data-pick]:checked').forEach(c=>books[+c.dataset.pick].folder=to);saveBooks();picking=false;folder=to;home()};return}
+ $('#pick').onclick=async()=>{if(await unlock()){picking=true;home()}};
+ $('#nf').onclick=async()=>{if(!await unlock())return;const n=await folderName(L('foldername'));if(!n)return;folder=(folder?folder+'/':'')+n;store.set('cs.folders',[...new Set([...allFolders(),folder])]);home()};
+ if(!folder)return;
+ $('#rf').onclick=async()=>{if(!await unlock())return;const n=await folderName(L('newname'),folder.split('/').pop());if(n){repath(folder,(parent(folder)?parent(folder)+'/':'')+n);home()}};
+ $('#df').onclick=async()=>{if(await unlock()&&await ask(`<p>${L('delfolderq')}</p>`,L('delete'))){repath(folder,parent(folder));home()}}}
+function home(){if(view!=='home')return;
+ const cover=(b,i)=>`<div class="bk">${picking?`<label class="cover" style="background:${coverColor(b.title)}"><input type="checkbox" data-pick="${i}">${cross(44)}<span>${esc(b.title)}</span></label>`:`<button class="cover" data-open="${i}" style="background:${coverColor(b.title)}">${cross(44)}<span>${esc(b.title)}</span></button>`}<small>${L('slides',count(parse(b.text).length))}</small></div>`;
+ const fold=f=>`<div class="bk"><button class="cover fold" data-go="${esc(f)}">${cross(36)}<span>${esc(f.split('/').pop())}</span></button><small>${L('books',count(books.filter(x=>inside(x.folder||'',f)).length))}</small></div>`;
+ const inHere=f=>books.map((b,i)=>(b.folder||'')===f?cover(b,i):'').join('');
+ const shelf=(head,items)=>`<section class="shelf">${head?`<h2>${head}</h2>`:''}<div class="books">${items||`<small>${L('empty')}</small>`}</div></section>`;
+ const add=picking?'':`<div class="bk"><button class="cover add" id="new">${cross(36)}<span>${L('newbook')}</span></button></div><div class="bk"><label class="cover add"><span>${L('import')}</span><input type="file" id="imp" accept=".pptx,.json,.txt" multiple hidden></label></div>`;
+ /* at the top every folder is a shelf of its own; inside a folder its sub-folders sit on the shelf */
+ const shelves=folder?shelf('',subfolders(folder).map(fold).join('')+inHere(folder)+add)
+  :subfolders('').map(f=>shelf(`<button data-go="${esc(f)}">${esc(f)}</button>`,subfolders(f).map(fold).join('')+inHere(f))).join('')+shelf(subfolders('').length?L('loose'):'',inHere('')+add);
+ $('#app').innerHTML=`<header class="bar">${cross(40)}<h1 class="name">${L('app')}</h1><span class="grow">${copUi()}</span><input type="date" id="rd" aria-label="${L('date')}" value="${day}"><button class="gold" id="today">${L('today')}</button>${canInstall()?`<button class="gold" id="inst">${L('install')}</button>`:''}<button data-settings>${L('settings')}</button><button id="lang">${L('switch')}</button></header>
+ <div class="body">${folder?`<div class="row crumbs"><button data-go="">${L('home')}</button>`+folder.split('/').map((n,k,p)=>`<span>‹</span><button data-go="${esc(p.slice(0,k+1).join('/'))}">${esc(n)}</button>`).join('')+'</div>':''}
+ ${shelves}
+ ${picking?`<div class="row"><label style="flex:1">${L('moveto')}<select id="dest"><option value="">${L('home')}</option>${allFolders().map(f=>`<option value="${esc(f)}">${esc(f)}</option>`).join('')}</select></label><button class="pri" id="move">${L('move')}</button><button id="done">${L('done')}</button></div>`:
+ `<div class="row"><button id="nf">${L('newfolder')}</button><button id="pick">${L('movebooks')}</button>${folder?`<button id="rf">${L('rename')}</button><button id="df">${L('delfolder')}</button>`:''}</div>`}
+ <div class="row"><button id="help">${L('shortcuts')}</button></div></div>`;
+ $('#help').onclick=()=>shortcuts();
+ if($('#inst'))$('#inst').onclick=install;
+ $('#lang').onclick=()=>{cfg.lang=en()?'ar':'en';saveCfg();applyUi();home()};
+ $('#rd').onchange=e=>{if(e.target.value){day=e.target.value;home()}};
+ $('#today').onclick=()=>{const r=readingsOf(day);if(!r.count)return msg(L('noread',r.label));TODAY=r;book(-1)};
+ document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>book(+b.dataset.open));
+ bindFolders();if(picking)return;
+ $('#new').onclick=async()=>{if(await unlock()){books.push({id:'b'+Date.now(),folder,title:L('newbook'),text:`# ${L('newsec')}\n${L('typehere')}`});edit(books.length-1)}};
+ $('#imp').onchange=async e=>{const files=[...e.target.files];if(!files.length||!await unlock())return;const notes=[];
+  for(const f of files){let b,note='';const t=/\.pptx$/i.test(f.name)?'':await f.text();
+  if(/\.pptx$/i.test(f.name)){try{const r=await fromPptx(f);b={title:f.name.replace(/\.pptx$/i,'').replace(/_+/g,' ').trim()+(r.months.length?' – '+r.months.join('، '):''),text:r.text,copFont:r.copFont};note=r.note}catch(err){console.error(err);notes.push(`${f.name}: ${L('badfile')}`);continue}}
+  else if(f.name.endsWith('.json')){try{b=JSON.parse(t)}catch{}if(b?.app==='mangaleya'){await restore(b);continue}if(!b||typeof b.text!=='string'||typeof b.title!=='string'){notes.push(`${f.name}: ${L('badbook')}`);continue}}else b={title:f.name.replace(/\.txt$/,''),text:t};
+  books.push({id:'b'+Date.now()+books.length,folder,title:b.title,text:b.text,copFont:b.copFont});if(note)notes.push(files.length>1?`${b.title}: ${note}`:note)}
+  await saveBooks();home();if(notes.length)msg(notes.join('\n'))};}
+function book(i){view='book';const b=bk(i);bookFont=b.copFont||'';const sl=parse(b.text);const secs=sl.map((s,n)=>({s:s.sec,n})).filter((x,k,a)=>!k||a[k-1].s!==x.s);
+ $('#app').innerHTML=`<header class="bar"><button id="back">${L('back')}</button><h1 class="name grow">${esc(b.title)}</h1><button data-settings>${L('settings')}</button><button id="ed">${L('edit')}</button></header>
+ <div class="body"><div class="secs"><button class="pri item" id="pv">${L('control')}</button><button class="item" data-s="0">${L('present')}</button></div>
+ <div class="secs">${secs.map(x=>`<button class="item" data-s="${x.n}">${esc(x.s||L('untitled'))}<small>${x.n+1}</small></button>`).join('')}</div></div>`;
+ $('#back').onclick=()=>{view='home';if(i>=0)folder=b.folder||'';home()};if(i<0)$('#ed').hidden=true;$('#ed').onclick=async()=>{if(await unlock())edit(i)};
+ $('#pv').onclick=()=>presenter(i);
+ document.querySelectorAll('[data-s]').forEach(e=>e.onclick=()=>show(sl,+e.dataset.s))}
+/* adds or removes a markdown mark on the selected lines, keeping the ق: / م: prefix first */
+function mark_(x,kind){const v=x.value;let a=x.selectionStart,b=x.selectionEnd;
+ const put=(from,to,text)=>{x.focus();x.setSelectionRange(from,to);if(!document.execCommand('insertText',false,text))x.setRangeText(text,from,to,'end');x.dispatchEvent(new Event('input'))};
+ if(kind==='**'){const t=v.slice(a,b);return put(a,b,t.startsWith('**')&&t.endsWith('**')?t.slice(2,-2):`**${t||L('t_word')}**`)}
+ if(kind==='---')return put(b,b,'\n\n');
+ a=v.lastIndexOf('\n',a-1)+1;const end=v.indexOf('\n',b);b=end<0?v.length:end;let n=0;
+ const lines=v.slice(a,b).split('\n').map(l=>{const [,lang='',rest]=l.match(/^((?:ق|م):\s?)?(.*)$/);
+  if(kind==='ق:'||kind==='م:')return (lang.startsWith(kind)?'':kind)+rest;
+  const bare=rest.replace(/^(#{1,3}|>{1,3}|[-•]|\d+\.)\s+/,''),mine=kind==='1.'?/^\d+\.\s/.test(rest):rest.startsWith(kind+' ');
+  return lang+(mine?bare:`${kind==='1.'?++n+'.':kind} ${bare}`)});
+ put(a,b,lines.join('\n'))}
+const TOOLS=[['#','t_h1'],['##','t_h2'],['###','t_h3'],['-','t_li'],['1.','t_num'],['**','t_bold'],['>','c2'],['>>','c3'],['>>>','t_c4'],['ق:','t_cop'],['م:','t_mar'],['---','t_new']];
+function edit(i){view='edit';const b=books[i];bookFont=b.copFont||'';
+ $('#app').innerHTML=`<header class="bar">${cross(34)}<h1 class="name">${L('e_title')}</h1></header><div class="body" style="max-width:860px;gap:10px"><input id="t" aria-label="${L('e_name')}" value="${esc(b.title)}">
+ <div class="row"><label style="flex:1">${L('e_folder')}<select id="fo"><option value="">${L('home')}</option>${allFolders().map(f=>`<option value="${esc(f)}" ${f===b.folder?'selected':''}>${esc(f)}</option>`).join('')}</select></label>
+ <label style="flex:1">${L('e_goto')}<select id="sj"></select></label></div>
+ <div class="tb">${TOOLS.map(([k,l])=>`<button type="button" data-md="${k}">${L(l)}</button>`).join('')}</div>
+ <textarea id="x" dir="rtl">${esc(b.text)}</textarea>
+ <small>${L('e_preview')}</small><div id="prev" class="pv th ${cfg.theme}"></div>
+ <div class="row"><button class="pri" id="save">${L('save')}</button><button id="cancel">${L('cancel')}</button><button id="exp">${L('export')}</button><button id="del">${L('delbook')}</button></div></div>`;
+ const x=$('#x');let t;
+ const sections=()=>{let at=0;const o=['<option value="">—</option>'];for(const l of x.value.split('\n')){if(l.startsWith('# '))o.push(`<option value="${at}">${esc(l.slice(2))}</option>`);at+=l.length+1}$('#sj').innerHTML=o.join('')};
+ const show_=()=>{const v=x.value,p=x.selectionStart;const before=v.slice(0,p).split(/\n[ \t]*(?:---)?[ \t]*(?=\n)/).pop(),after=v.slice(p).split(/\n[ \t]*(?:---)?[ \t]*\n/)[0];
+  const sl=parse(before+after)[0];$('#prev').style.aspectRatio=ratio(16,9);render($('#prev'),sl)};
+ const later=()=>{clearTimeout(t);t=setTimeout(show_,250)};
+ x.oninput=x.onclick=x.onkeyup=later;sections();show_();
+ $('#sj').onfocus=sections;$('#sj').onchange=e=>{const at=+e.target.value;if(e.target.value==='')return;x.focus();x.setSelectionRange(at,at);
+  x.scrollTop=x.scrollHeight*at/Math.max(1,x.value.length)-40;show_()};
+ x.onkeydown=e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='b'){e.preventDefault();mark_(x,'**')}};
+ document.querySelectorAll('[data-md]').forEach(k=>{k.onmousedown=e=>e.preventDefault();k.onclick=()=>mark_(x,k.dataset.md)});
+ $('#cancel').onclick=()=>book(i);
+ $('#save').onclick=()=>{store.set('cs.folders',allFolders());b.folder=$('#fo').value;b.title=$('#t').value.trim()||L('untitled');b.text=$('#x').value;saveBooks();book(i)};
+ $('#del').onclick=async()=>{if(await ask(`<p>${L('delbookq')}</p>`,L('delete'))){books.splice(i,1);saveBooks();view='home';home()}};
+ $('#exp').onclick=async()=>{const json=JSON.stringify({title:$('#t').value,text:$('#x').value,copFont:b.copFont},null,1);
+  if(!await saveFile((b.title||'book')+'.json',json)&&await ask(`<p>${L('copyhelp')}</p><textarea style="min-height:30vh" id="j">${esc(json)}</textarea>`,L('copy')))navigator.clipboard.writeText(json).catch(()=>{})}}
+/* presenting: this window is the controller; the optional second window only displays */
+const SCREEN=location.hash==='#screen';
+let B=[],S=[],splitKey='',cur=0,typed='',timer,lock,black=false,scr=null,scrSize=[16,9],bookIdx=0;
+const stageOn=()=>$('#stage').classList.contains('on');
+const slideRatio=()=>view==='pres'?(scr&&!scr.closed?ratio(...scrSize):ratio(16,9)):ratio(innerWidth,innerHeight);
+/* re-split only when something that changes the layout changes, keeping the same place */
+function refresh(force){const key=JSON.stringify([slideRatio().toFixed(2),cfg.split,cfg.font,cfg.copFont,bookFont,cfg.bold,cfg.langs,day]);if(!force&&key===splitKey)return;splitKey=key;
+ const at=S[cur]?.src??0,part=S[cur]?.part??1;S=expand(B,slideRatio());const i=S.findIndex(x=>x.src===at);cur=Math.max(0,i+Math.min(part,S[i]?.parts??1)-1)}
+const jump=n=>go(S.findIndex(x=>x.src===Math.max(0,Math.min(B.length-1,n))));
+const counter=x=>`${x.src+1} / ${B.length}`+(x.parts>1?` (${x.part}/${x.parts})`:'');
+function show(sl,n){if(!sl.length)return msg(L('emptybook'));B=sl;S=[];cur=0;black=false;$('#stage').className='on th '+cfg.theme;refresh(true);cur=Math.max(0,S.findIndex(x=>x.src===Math.min(n,B.length-1)));draw();poke();
+ navigator.wakeLock?.request('screen').then(l=>lock=l).catch(()=>{})}
+function drawStage(){const s=S[cur],st=$('#stage'),f=$('#frame'),r=ratio(st.clientWidth,st.clientHeight),w=Math.min(st.clientWidth,st.clientHeight*r);f.style.width=w+'px';f.style.height=w/r+'px';$('#black').style.display=black?'block':'none';$('#sec').textContent=s.sec;$('#num').textContent=SCREEN?s.count:counter(s);
+ $('#date').textContent=cfg.showDate?copText():'';render($('#box'),s)}
+function send(){if(scr&&!scr.closed)scr.postMessage({cs:'state',bookFont,slide:{...S[cur],count:counter(S[cur])},n:cur,cfg,day,black},'*')}
+function draw(){if(!SCREEN&&B.length&&(stageOn()||view==='pres'))refresh();if(stageOn())drawStage();if(view==='pres'){preview();send()}}
+function preview(){const p=$('#now');p.className='pv th '+cfg.theme;const sr=scr&&!scr.closed?ratio(...scrSize):ratio(16,9);p.style.aspectRatio=$('#nxt').style.aspectRatio=sr;p.style.setProperty('--r',sr);render(p,S[cur]);p.style.opacity=black?.3:1;const q=$('#nxt');q.className='pv next th '+cfg.theme;render(q,S[cur+1]);
+ $('#pos').textContent=counter(S[cur]);$('#cop').textContent=copUi();mark();}
+/* highlights the last entry at or before the current slide */
+function mark(){if(!S[cur])return;document.querySelector('.toc .on')?.classList.remove('on');
+ const r=[...document.querySelectorAll('#list [data-n]')].filter(b=>+b.dataset.n<=S[cur].src).pop();if(r){r.classList.add('on');const l=$('#list');if(r.offsetTop<l.scrollTop)l.scrollTop=r.offsetTop;else if(r.offsetTop+r.offsetHeight>l.scrollTop+l.clientHeight)l.scrollTop=r.offsetTop+r.offsetHeight-l.clientHeight}}
+function presenter(i){view='pres';bookIdx=i;bookFont=bk(i).copFont||'';B=parse(bk(i).text);S=[];cur=0;black=false;if(!B.length){view='book';return msg(L('emptybook'))}
+ const app=$('#app');app.className='pres';let last;
+ const back=en()?'← ':'→ ',fwd=en()?' →':' ←',kb=en()?'←':'→',kf=en()?'→':'←';
+ app.innerHTML=`<nav class="toc"><div class="brand">${cross(28)}<span>${L('app')}</span></div><input id="q" placeholder="${L('search')}" aria-label="${L('search')}"><div id="list"></div></nav>
+ <div class="pmain"><div class="ptop"><button id="back">${L('back')}</button><b class="ttl">${esc(bk(i).title)}</b><button id="help">${L('shortcuts')}</button><button data-settings>${L('settings')}</button><button class="pri" id="open">${L('projector')}</button><button class="dk" data-a="black">${L('blank')}<kbd>B</kbd></button></div>
+ <div class="nowbox"><div id="now"></div></div>
+ <div class="pctl"><button data-a="prev">${back}${L('prev')}<kbd>${kb}</kbd></button><div class="nx"><small>${L('upnext')}</small><div id="nxt"></div></div><div class="info"><b id="pos" dir="ltr"></b><span class="row"><button data-a="small">${en()?'A':'أ'}−</button><button data-a="big">${en()?'A':'أ'}+</button></span></div><button data-a="next" class="pri">${L('next')}${fwd}<kbd>${kf}</kbd></button></div>
+ <div class="pmore">${langBoxes()}<input type="date" id="day" aria-label="${L('date')}" value="${day}" style="width:auto"><b id="cop"></b><label class="chk"><input type="checkbox" id="sd" ${cfg.showDate?'checked':''}>${L('showdate')}</label></div></div>`;
+ $('#help').onclick=()=>shortcuts();
+ app.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{act[b.dataset.a]();b.blur()});
+ const starts=B.map((x,n)=>n).filter(n=>!n||B[n-1].sec!==B[n].sec);
+ const list=q=>{const hits=q?B.map((x,n)=>n).filter(n=>[B[n].sec,...B[n].head,...B[n].ar,...B[n].mar,...B[n].cop].join(' ').includes(q)).slice(0,100):starts;
+  $('#list').innerHTML=hits.map(n=>`<button data-n="${n}"><span>${esc(q?first(B[n]):B[n].sec||L('untitled'))}</span><i>${n+1}</i></button>`).join('')||`<small>${L('noresults')}</small>`;
+  $('#list').querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>jump(+b.dataset.n));mark()};
+ $('#q').oninput=e=>list(e.target.value.trim());list('');
+ bindLangs(draw);$('#day').onchange=e=>{if(e.target.value){day=e.target.value;draw()}};$('#sd').onchange=e=>{cfg.showDate=e.target.checked;saveCfg();draw()};
+ $('#open').onclick=()=>{let w=null;try{w=window.open(location.href.split('#')[0]+'#screen','cs-screen','width=960,height=540')}catch{}
+  if(!w)return msg(L('popup'));scr=w};
+ $('#back').onclick=()=>{try{scr?.close()}catch{}scr=null;app.className='';book(bookIdx)};
+ refresh(true);preview();send()}
+const go=n=>{cur=Math.max(0,Math.min(S.length-1,n));black=false;draw()};
+const full=()=>{(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.())?.catch(()=>{})};
+const act={next:()=>go(cur+1),prev:()=>go(cur-1),big:()=>{cfg.scale=Math.min(1.6,cfg.scale+.1);saveCfg();draw()},small:()=>{cfg.scale=Math.max(.4,cfg.scale-.1);saveCfg();draw()},
+ black:()=>{black=!black;draw()},full,exit:()=>{if(!stageOn())return;$('#stage').className='';lock?.release();if(document.fullscreenElement)document.exitFullscreen()}};
+function poke(){if(SCREEN)return;$('#tools').classList.remove('hide');clearTimeout(timer);timer=setTimeout(()=>$('#tools').classList.add('hide'),3000)}
+const KEYS={ArrowLeft:'next',ArrowDown:'next',PageDown:'next',' ':'next',MediaTrackNext:'next',ArrowRight:'prev',ArrowUp:'prev',PageUp:'prev',Backspace:'prev',MediaTrackPrevious:'prev',b:'black',B:'black','.':'black',f:'full',F:'full',F5:'full','+':'big','=':'big','-':'small',Escape:'exit'};
+/* physical B and F keys and Arabic digits, whatever language the keyboard is on */
+const keyOf=e=>e.code==='KeyB'?'b':e.code==='KeyF'?'f':/^[٠-٩]$/.test(e.key)?String('٠١٢٣٤٥٦٧٨٩'.indexOf(e.key)):e.key;
+function shortcuts(){const rows=[[L('next'),[en()?'→':'←','↓','Space','Enter']],[L('prev'),[en()?'←':'→','↑','Backspace']],[L('blank'),['B','.']],[L('full'),['F','F5']],[L('k_zoomin'),['+']],[L('k_zoomout'),['−']],[L('k_goto'),[L('k_num')]],[L('exit'),['Esc']]];
+ const d=$('#dlg');d.className='';d.innerHTML=`<form method="dialog"><h2>${L('k_title')}</h2><table class="keys">${rows.map(([a,k])=>`<tr><td>${a}</td><td>${k.map(x=>`<kbd><bdi>${x}</bdi></kbd>`).join(' ')}</td></tr>`).join('')}</table><button class="pri">${L('ok')}</button></form>`;d.onclose=null;d.showModal()}
+function onKey(k){if(/^\d$/.test(k)){typed+=k;return true}
+ if(k==='Enter'){typed?jump(typed-1):act.next();typed='';return true}typed='';if(!!cfg.flip!==en())k={ArrowLeft:'ArrowRight',ArrowRight:'ArrowLeft'}[k]||k;const a=KEYS[k];if(a)act[a]();return !!a}
+addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const key=keyOf(e);
+ if(SCREEN){if(KEYS[key]==='full'){e.preventDefault();return full()}if(key in KEYS||key==='Enter'||/^\d$/.test(key)){e.preventDefault();opener?.postMessage({cs:'key',key},'*')}return}
+ if(!(stageOn()||view==='pres')||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)&&e.target.type!=='checkbox'||$('#dlg').open)return;
+ if(onKey(key))e.preventDefault()});
+addEventListener('message',e=>{const m=e.data;if(!m?.cs)return;
+ if(SCREEN&&e.source===opener&&m.cs==='state'){Object.assign(cfg,m.cfg);applyUi();bookFont=m.bookFont;day=m.day;black=m.black;S=[];S[m.n]=m.slide;cur=m.n;$('#stage').className='on th '+cfg.theme;drawStage()}
+ else if(!SCREEN&&scr&&e.source===scr){if(m.cs==='ready'||m.cs==='size'){scrSize=m.size;draw()}if(m.cs==='key')onKey(m.key)}});
+$('#tools').onclick=e=>{const a=e.target.dataset.a;if(a){act[a]();e.target.blur();poke()}};
+let x0=null;
+$('#box').onpointerdown=e=>x0=e.clientX;
+$('#box').onpointerup=e=>{if(x0===null||SCREEN)return;const dx=e.clientX-x0;x0=null;poke();
+ if(Math.abs(dx)>40)return act[(dx>0)!==en()?'next':'prev']();const r=e.clientX/innerWidth;if(r<.35)act[en()?'prev':'next']();else if(r>.65)act[en()?'next':'prev']()};
+$('#black').onclick=()=>SCREEN||act.black();$('#stage').onpointermove=poke;
+/* daily readings: day buttons in a PowerPoint menu become section names like "يوم 3 كيهك" */
+const norm=t=>t.replace(/[\u064B-\u0652ـ]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/[ىئ]/g,'ي').replace(/ؤ/g,'و').replace(/ء/g,'').replace(/^ال/,'');
+const monthOf=w=>CM.findIndex(m=>norm(m)===norm(w));
+const ORD=['اول','ثان','ثالث','رابع','خامس'];
+function readingSegments(slides){const info=slides.map(({doc,links})=>{const shapes=all(doc,'p','sp').map(sp=>{const off=all(sp,'a','off')[0],ext=all(sp,'a','ext').find(e=>e.hasAttribute('cx')),h=all(sp,'p','cNvPr')[0]&&all(all(sp,'p','cNvPr')[0],'a','hlinkClick')[0];
+   return {t:all(sp,'a','t').map(x=>x.textContent).join('').trim(),x:off&&ext?+off.getAttribute('x')+ext.getAttribute('cx')/2:0,y:off?+off.getAttribute('y'):0,
+    jump:h&&/hlinksldjump/.test(h.getAttribute('action')||'')?links[h.getAttributeNS(NS.r,'id')]:undefined}});return {shapes,back:shapes.some(s=>s.jump!==undefined&&/عود/.test(s.t))}});
+ const marks={},menus=new Set(),months=new Set();
+ info.forEach(({shapes},i)=>{const heads=shapes.map(s=>({...s,m:/^شهر\s+\S+$/.test(s.t)?monthOf(s.t.split(/\s+/)[1]):-1})).filter(s=>s.m>=0);if(!heads.length)return;
+  for(const b of shapes){if(b.jump===undefined||b.jump<0)continue;const num=b.t.match(/^\d{1,2}$/),sun=/^الأحد/.test(b.t)?ORD.findIndex(o=>norm(b.t.split(/\s+/)[1]||'').startsWith(o))+1:0;if(!num&&!sun)continue;
+   let ms=[...b.t.matchAll(/\d+\s+(\S+?)(?=[\s)]|$)/g)].map(x=>monthOf(x[1])).filter(m=>m>=0);
+   if(!ms.length){const near=h=>Math.abs(h.x-b.x),above=heads.filter(h=>h.y<=b.y+3e5),pool=above.length?above:heads;ms=[pool.reduce((a,h)=>near(h)<near(a)-1e5||near(h)<near(a)+1e5&&h.y>a.y?h:a).m]}
+   menus.add(i);for(const m of ms){months.add(m);const k=(marks[b.jump]??={});(k[(sun?'الأحد ':'يوم ')+CM[m]]??=new Set()).add(sun||+b.t)}}});
+ const targets=Object.keys(marks).map(Number).sort((a,b)=>a-b),names={};
+ targets.forEach((at,n)=>{const name=Object.entries(marks[at]).map(([key,v])=>{const [kind,m]=key.split(' ');return `${kind} ${[...v].sort((a,b)=>a-b).join('، ')} ${m}`}).join(' + ');
+  const limit=targets[n+1]??info.length;for(let i=at;i<limit;i++){names[i]=name;if(info[i].back)break}});
+ return {names,menus,months:[...months].sort((a,b)=>a-b).map(m=>CM[m])}}
+/* gathers the chosen day's readings from every imported book */
+function readingsOf(v){const c=coptic(v),month=CM[c.m-1],sunday=new Date(v+'T12:00:00').getDay()===0,want=sunday?Math.ceil(c.d/7):c.d,kind=sunday?'الأحد':'يوم';
+ const out=[];let copFont='';
+ for(const b of [...books].sort((a,b)=>a.title.localeCompare(b.title,'ar'))){/* the Synaxarium follows the date even on Sundays */
+  const byDate=norm(b.title).includes('سنكسار'),k=byDate?'يوم':kind,w=byDate?c.d:want;
+  const hit=parse(b.text).filter(x=>[...x.sec.matchAll(/(يوم|الأحد) ([\d، ]+) ([^\s+]+)/g)].some(m=>m[1]===k&&m[3]===month&&m[2].split('، ').map(Number).includes(w)));
+  if(!hit.length)continue;copFont||=b.copFont||'';let first=true;for(const x of hit){out.push((first?`# ${b.title.split(' – ')[0]}\n`:'')+[...x.head,...x.ar,...x.cop.map(l=>'ق:'+l),...x.mar.map(l=>'م:'+l)].join('\n'));first=false}}
+ const label=L(sunday?'r_sun':'r_day',count(want),monthName(c.m));return {title:L('r_title',label),text:out.join('\n\n'),copFont,count:out.length,label}}
+let TODAY=null;const bk=i=>i<0?TODAY:books[i];
+/* PowerPoint import */
+const NS={a:'http://schemas.openxmlformats.org/drawingml/2006/main',p:'http://schemas.openxmlformats.org/presentationml/2006/main',r:'http://schemas.openxmlformats.org/officeDocument/2006/relationships',p14:'http://schemas.microsoft.com/office/powerpoint/2010/main'};
+const all=(n,ns,t)=>[...n.getElementsByTagNameNS(NS[ns],t)];
+const MAR=new Set('إم إن نيم خين إنتي إنتى بين بي إبشويس إفنوتي إثؤواب إممو أووه أوأوه نان ناك بيك تيك إنجي جي إفيوت إبشيري كيرياليسون ني إني إنيه إيفول هيجين'.split(' '));
+const ARW=new Set('إلى إن إذا إله إلهنا إلهي إنسان إسرائيل إليك إليه إليها إليهم إياك إياه إنه إنها إني إنك إلا إذ إبراهيم إسحق إشعياء إيليا'.split(' '));
+function marScore(t){const w=t.split(/[^ء-ْپ-ە]+/).filter(Boolean).map(x=>x.replace(/[ً-ْ]/g,'').replace(/ـ/g,''));
+ return w.length?w.filter(x=>MAR.has(x)||/[ڤچڠپ]/.test(x)||x.startsWith('إ')&&!ARW.has(x)).length/w.length:0}
+/* classifies one text box or table cell, line by line for Coptic and as a whole for Arabized Coptic */
+function classify(lines){const isCop=({t,old})=>{const c=(t.match(/[Ⲁ-⳿Ϣ-ϯ]/g)||[]).length,ar=(t.match(/[ء-ي]/g)||[]).length,lat=(t.match(/[A-Za-z]/g)||[]).length;return c>ar||old&&!ar||old&&lat>ar};
+ const mar=marScore(lines.filter(l=>!isCop(l)).map(l=>l.t).join(' '))>=.22;return lines.map(l=>(isCop(l)?'ق:':mar?'م:':'')+(l.mark?l.mark+' ':'')+l.t.replace(/^#+\s*/,''))}
+async function fromPptx(file){const zip=await JSZip.loadAsync(file);const xml=async p=>new DOMParser().parseFromString(await zip.file(p).async('string'),'application/xml');
+ const pres=await xml('ppt/presentation.xml'),rels=await xml('ppt/_rels/presentation.xml.rels');
+ const target=Object.fromEntries([...rels.getElementsByTagName('Relationship')].map(r=>[r.getAttribute('Id'),r.getAttribute('Target').replace(/^\/?(ppt\/)?/,'ppt/')]));
+ const secOf={};for(const s of all(pres,'p14','section'))for(const i of all(s,'p14','sldId'))secOf[i.getAttribute('id')]=s.getAttribute('name');
+ const slides=[],order=all(pres,'p','sldId').map(id=>({id:id.getAttribute('id'),path:target[id.getAttributeNS(NS.r,'id')]}));
+ const at=Object.fromEntries(order.map((o,i)=>[o.path.split('/').pop(),i]));
+ for(const o of order){const rp=o.path.replace('slides/','slides/_rels/')+'.rels',links={};if(zip.file(rp))for(const r of (await xml(rp)).getElementsByTagName('Relationship'))links[r.getAttribute('Id')]=at[r.getAttribute('Target').split('/').pop()]??-1;
+  slides.push({id:o.id,doc:await xml(o.path),links})}
+ const seg=readingSegments(slides);
+ const out=[];let last=null,empty=0,menus=0,n=0;const used={};
+ for(const [index,{id,doc}] of slides.entries()){n++;let title='';const body=[];
+  if(seg.menus.has(index)){menus++;continue}
+  if(all(doc,'a','hlinkClick').filter(h=>/^ppaction:/.test(h.getAttribute('action')||'')).length>=6){menus++;continue}
+  const lines=node=>classify(all(node,'a','p').flatMap(p=>{let t='',old=false;const tint={};for(const c of p.children){if(c.localName==='br')t+='\n';else if(c.localName==='r'||c.localName==='fld'){const x=all(c,'a','t').map(x=>x.textContent).join('');t+=x;
+      const rgb=(all(c,'a','solidFill').find(f=>f.parentNode.localName==='rPr')?.getElementsByTagNameNS(NS.a,'srgbClr')[0]?.getAttribute('val')||'').toUpperCase();
+      const mk={FFFF99:'>',FFFF00:'>',CCECFF:'>>',FFC000:'>>>'}[rgb]||'';tint[mk]=(tint[mk]||0)+x.trim().length;
+      const face=all(c,'a','latin')[0]?.getAttribute('typeface')||'';if(/avva|shenouda|athanas|abraam|coptic|^cs[ _]/i.test(face)&&x.trim()){old=true;used[face]=(used[face]||0)+x.length}}}
+    return t.split(/[\n\v]/).map(x=>x.trim()).filter(Boolean).map(t=>({t,old,mark:Object.keys(tint).sort((a,b)=>tint[b]-tint[a])[0]||''}))}));
+  const tree=all(doc,'p','cSld')[0];for(const tx of [...tree.getElementsByTagName('*')].filter(e=>e.localName==='txBody')){const sp=tx.parentNode,nv=sp.localName==='sp'&&all(sp,'p','cNvPr')[0];
+   if(nv&&all(nv,'a','hlinkClick').some(h=>/hlink(sldjump|showjump)/.test(h.getAttribute('action')||'')||h.getAttribute('action')==='ppaction://noaction'&&all(tx,'a','t').map(x=>x.textContent).join('').length<90))continue;const ph=sp.localName==='sp'?all(sp,'p','ph')[0]?.getAttribute('type'):'';
+   if(['sldNum','dt','ftr'].includes(ph))continue;const l=lines(tx);if(/title/i.test(ph||'')&&!title)title=l.join(' ').replace(/(ق:|م:|>{1,3} )/g,'');else body.push(...l)}
+  if(!body.length&&title)body.push(title);if(!body.length){empty++;continue}
+  const sec=(seg.names[index]||secOf[id]||title||last||L('book')).replace(/^Default Section$/,L('start'));if(sec!==last){out.push((out.length?'\n':'')+'# '+sec);last=sec}else out.push('');out.push(...body)}
+ const face=Object.keys(used).sort((a,b)=>used[b]-used[a])[0]||'',key=face.replace(/[ _-]|normal/gi,'').toLowerCase();
+ const copFont=COPTIC.find(([v])=>v.toLowerCase()===key)?.[0]||'';
+ let note=L('imported',count(n-empty-menus));if(menus)note+=' '+L('menus',count(menus));if(empty)note+=' '+L('blankslides',count(empty));
+ if(face)note+=' '+L(copFont?'copfont':'needfont',face);
+ if(seg.months.length)note+=' '+L('readfound',seg.months.join('، '));
+ return {text:out.join('\n'),note,copFont,months:seg.months}}
+addEventListener('resize',()=>{if(SCREEN){opener?.postMessage({cs:'size',size:[innerWidth,innerHeight]},'*');if(S[cur])drawStage()}else if(stageOn()||view==='pres')draw()});
+document.fonts.addEventListener('loadingdone',()=>{if(SCREEN){if(S[cur])drawStage()}else if(stageOn()||view==='pres')draw()});
+applyUi();
+if(SCREEN){$('#tools').style.display='none';$('#app').hidden=true;$('#stage').className='on th';view='screen';loadFonts().then(()=>opener?.postMessage({cs:'ready',size:[innerWidth,innerHeight]},'*'))}
+else{navigator.storage?.persist?.().catch(()=>{});loadBooks().then(seed).then(()=>{home();loadFonts()});document.fonts.forEach(f=>f.load().catch(()=>{}))}
+if(window.self===window.top&&location.protocol==='https:'&&'serviceWorker' in navigator){
+ for(const [rel,href] of [['manifest','manifest.webmanifest'],['apple-touch-icon','icon-180.png']]){const l=document.createElement('link');l.rel=rel;l.href=href;document.head.append(l)}
+ navigator.serviceWorker.register('sw.js').catch(()=>{})}
+</script>
+</body>
+</html>
