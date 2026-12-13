@@ -296,7 +296,12 @@ function repath(from,to){const fix=p=>inside(p,from)?(to+p.slice(from.length)).r
  for(const b of books)b.folder=fix(b.folder||'');store.set('cs.folders',[...new Set(list.filter(Boolean))]);folder=to;saveBooks()}
 const parent=f=>f.includes('/')?f.slice(0,f.lastIndexOf('/')):'';
 function bindFolders(){document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{folder=b.dataset.go;home()});
- if(picking){$('#done').onclick=()=>{picking=false;home()};$('#move').onclick=()=>{const to=$('#dest').value;store.set('cs.folders',allFolders());
+ if(picking){$('#done').onclick=()=>{picking=false;home()};
+  const boxes=()=>[...document.querySelectorAll('[data-pick]')],chosen=()=>boxes().filter(c=>c.checked).map(c=>+c.dataset.pick);
+  $('#all').onclick=()=>{const on=!boxes().every(c=>c.checked);boxes().forEach(c=>c.checked=on)};
+  $('#delm').onclick=async()=>{const ids=chosen();if(!ids.length||!await ask(`<p>${L('delmanyq',count(ids.length))}</p>`,L('delete')))return;
+   books=books.filter((_,i)=>!ids.includes(i));saveBooks();picking=false;home()};
+  $('#move').onclick=()=>{const to=$('#dest').value;store.set('cs.folders',allFolders());
    document.querySelectorAll('[data-pick]:checked').forEach(c=>books[+c.dataset.pick].folder=to);saveBooks();picking=false;folder=to;home()};return}
  $('#pick').onclick=async()=>{if(await unlock()){picking=true;home()}};
  $('#nf').onclick=async()=>{if(!await unlock())return;const n=await folderName(L('foldername'));if(!n)return;folder=(folder?folder+'/':'')+n;store.set('cs.folders',[...new Set([...allFolders(),folder])]);home()};
@@ -315,7 +320,7 @@ function home(){if(view!=='home')return;
  $('#app').innerHTML=`<header class="bar">${cross(40)}<h1 class="name">${L('app')}</h1><span class="grow">${copUi()}</span><input type="date" id="rd" aria-label="${L('date')}" value="${day}"><button class="gold" id="today">${L('today')}</button>${canInstall()?`<button class="gold" id="inst">${L('install')}</button>`:''}<button data-settings>${L('settings')}</button><button id="lang">${L('switch')}</button></header>
  <div class="body">${folder?`<div class="row crumbs"><button data-go="">${L('home')}</button>`+folder.split('/').map((n,k,p)=>`<span>‹</span><button data-go="${esc(p.slice(0,k+1).join('/'))}">${esc(n)}</button>`).join('')+'</div>':''}
  ${shelves}
- ${picking?`<div class="row"><label style="flex:1">${L('moveto')}<select id="dest"><option value="">${L('home')}</option>${allFolders().map(f=>`<option value="${esc(f)}">${esc(f)}</option>`).join('')}</select></label><button class="pri" id="move">${L('move')}</button><button id="done">${L('done')}</button></div>`:
+ ${picking?`<div class="row"><label style="flex:1">${L('moveto')}<select id="dest"><option value="">${L('home')}</option>${allFolders().map(f=>`<option value="${esc(f)}">${esc(f)}</option>`).join('')}</select></label><button class="pri" id="move">${L('move')}</button><button id="all">${L('selectall')}</button><button id="delm">${L('delete')}</button><button id="done">${L('done')}</button></div>`:
  `<div class="row"><button id="nf">${L('newfolder')}</button><button id="pick">${L('movebooks')}</button>${folder?`<button id="rf">${L('rename')}</button><button id="df">${L('delfolder')}</button>`:''}</div>`}
  <div class="row"><button id="help">${L('shortcuts')}</button></div></div>`;
  $('#help').onclick=()=>shortcuts();

@@ -17,7 +17,7 @@
 "import": ["استيراد", "Import"],
 "loose": ["كتب أخرى", "Other books"],
 "newfolder": ["مجلد جديد", "New folder"],
-"movebooks": ["نقل", "Move"],
+"movebooks": ["تحديد الكتب", "Select books"],
 "moveto": ["نقل إلى", "Move to"],
 "move": ["نقل", "Move"],
 "rename": ["إعادة تسمية", "Rename"],
@@ -126,5 +126,7 @@
 "backupnote": ["ملف واحد فيه الكتب والمجلدات والخطوط والإعدادات.", "One file with your books, folders, fonts and settings."],
 "restoreq": ["استعادة النسخة؟ عدد الكتب فيها: {0}. الكتب الموجودة عندك سيتم تحديثها.", "Restore {0} books? Ones you already have will be updated."],
 "restored": ["تمت الاستعادة.", "Restored."],
-"badbackup": ["ملف النسخة الاحتياطية غير صالح", "Not a valid backup file"]
+"badbackup": ["ملف النسخة الاحتياطية غير صالح", "Not a valid backup file"],
+"selectall": ["تحديد الكل", "Select all"],
+"delmanyq": ["حذف الكتب المحددة ({0})؟", "Delete the selected books ({0})?"]
 }
