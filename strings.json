@@ -205,5 +205,11 @@
 "h_soon": ["قريبًا", "Coming soon"],
 "h_lib": ["المكتبة", "Library"],
 "h_now": ["الآن", "Now"],
-"h_missing": ["كتب التسبحة غير موجودة. نزّل الكتب الجديدة من المكتبة.", "The praise books are missing. Download new books from the library."]
+"h_missing": ["كتب التسبحة غير موجودة. نزّل الكتب الجديدة من المكتبة.", "The praise books are missing. Download new books from the library."],
+"h_nobooks": ["الكتب دي لسه منزلتش. نزّل الكتب الجديدة من المكتبة.", "These books are not downloaded yet. Download new books from the library."],
+"h_litonly": ["المتاح دلوقتي قداس شهر كيهك بس. اختار تاريخ في كيهك.", "Only the Kiahk liturgy is available for now. Pick a date in Kiahk."],
+"h_noread": ["مفيش قراءة لليوم ده: {0}", "No reading for this day: {0}"],
+"h_mo": ["قداس المؤمنين", "Liturgy of the Faithful"],
+"h_tz": ["التوزيع", "Communion"],
+"h_qesma": ["القسمة", "Fraction prayer"]
 }
