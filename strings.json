@@ -143,5 +143,17 @@
 "suggest": ["مناسب لليوم", "For today"],
 "cont": ["متابعة", "Continue"],
 "screensno": ["المتصفح لم يسمح بالعرض على الشاشة الثانية. اسمح بـ «إدارة النوافذ» من إعدادات الموقع بجوار العنوان.", "The browser didn’t allow the second screen. Allow “Window management” in the site settings next to the address."],
-"onescreen": ["الكمبيوتر يرى شاشة واحدة. للعرض على البروجيكتور اضغط Win+P واختر Extend.", "Only one screen is detected. To use the projector, press Win+P and choose Extend."]
+"onescreen": ["الكمبيوتر يرى شاشة واحدة. للعرض على البروجيكتور اضغط Win+P واختر Extend.", "Only one screen is detected. To use the projector, press Win+P and choose Extend."],
+"add": ["إضافة", "Add"],
+"importfile": ["استيراد ملف", "Import a file"],
+"selected": ["محدد: {0}", "Selected: {0}"],
+"pickbtn": ["تحديد", "Select"],
+"view": ["العرض", "View"],
+"allsettings": ["كل الإعدادات", "All settings"],
+"tab_slide": ["الشريحة", "Slide"],
+"tab_app": ["البرنامج", "App"],
+"tab_data": ["بياناتي", "My data"],
+"language": ["اللغة", "Language"],
+"sections": ["الأقسام", "Sections"],
+"fontsize": ["حجم الخط", "Font size"]
 }
