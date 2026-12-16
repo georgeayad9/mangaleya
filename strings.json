@@ -222,5 +222,9 @@
 "h_nofile": ["ملف القراءات لسه منزلش. افتح البرنامج وإنت متصل بالنت مرة.", "The readings file is not downloaded yet. Open the app once while online."],
 "h_nothing": ["مفيش قراءة في اليوم ده للصلاة دي.", "There is no reading for this service on this day."],
 "h_onlyreads": ["دي القراءات بس. ترتيب القداس الكامل متاح حاليًا لشهر كيهك.", "Readings only. The full liturgy is available for Kiahk for now."],
-"h_today": ["النهارده", "Today"]
+"h_today": ["النهارده", "Today"],
+"undo": ["تراجع", "Undo"],
+"sheet_main": ["أقسام القداس", "Main sections"],
+"sheet_all": ["كل الأقسام", "All sections"],
+"sheet_more": ["كل الأقسام", "All sections"]
 }
