@@ -57,7 +57,7 @@ dialog{border:1px solid var(--line);border-radius:14px;background:var(--card);co
 .tb{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.tb button{padding:2px 10px}#x{min-height:42vh}#prev{margin:8px 0}
 .crumbs button{padding:2px 8px}.item input{width:auto;margin-inline-end:8px}
 .cols>div{text-align:center;white-space:pre-wrap;line-height:1.45;overflow-wrap:break-word}.cols>.ar,.cols>.mar{text-align:start}.cols.one>div{text-align:center}
-.cols.rows,.wide .cols.rows.two{grid-template-columns:minmax(0,1fr);gap:.15em 0}.cols.rows .row{display:grid;grid-template-columns:minmax(0,1fr);gap:0 .8em;padding:.12em 0}.wide .cols.rows.two .row{grid-template-columns:repeat(2,minmax(0,1fr))}.cols.rows .row>.cop{grid-column:1/-1}.cols.rows .ph{text-align:start;white-space:normal;line-height:1.35}
+.cols.rows,.wide .cols.rows.two{grid-template-columns:minmax(0,1fr);gap:.15em 0}.cols.rows .row{display:grid;grid-template-columns:minmax(0,1fr);gap:0 .8em;padding:.12em 0}.wide .cols.rows.two .row{grid-template-columns:repeat(2,minmax(0,1fr))}.cols.rows .row>.cop{grid-column:1/-1}.cols.rows .row.lab{padding:.25em 0 0}.cols.rows .lab>.lab,.cols.rows .row.lab>*{grid-column:1/-1;text-align:right;font-size:.62em;opacity:.85;font-weight:700}.cols.rows .ph{text-align:start;white-space:normal;line-height:1.35}
 .wide .cols.rows.two .row>.mar{border-inline-start:0;padding-inline-start:0}.cols.rows.madeeh,.cols.rows.read{display:block}.cols.rows .madeeh{text-align:center;line-height:1.7}.cols.rows .read{text-align:justify;text-align-last:right;line-height:1.7}.cols.rows .read .ln{margin-bottom:.35em}.cols.rows .madeeh .ln{text-align:center}
 main.pres{display:grid;grid-template-columns:280px minmax(0,1fr);grid-template-rows:minmax(0,1fr);height:100vh;height:100dvh}
 .toc{display:flex;flex-direction:column;gap:8px;min-height:0;padding:14px 12px;background:var(--bar);color:#fff}.toc .brand{display:flex;gap:10px;align-items:center;font-family:AppAmiri,serif;font-size:1.5rem;font-weight:700}.toc .brand svg{color:var(--gold)}
@@ -244,6 +244,7 @@ function buildRows(box,slide){const on=k=>cfg.langs[k],wrap=document.createEleme
  if(kind==='madeeh'||kind==='read'){const d=document.createElement('div');d.className='ar '+kind;d.dir='rtl';d.style.fontFamily=arStack();
   d.innerHTML=slide.rows.map(r=>`<div class="ln">${md(r[0]).replace(/^<div>|<\/div>$/g,'')}</div>`).join('');wrap.append(d)}
  else for(const r of slide.rows){const row=document.createElement('div');row.className='row';
+  if(kind==='priest'&&r.length===1){row.classList.add('lab');const d=document.createElement('div');d.className='lab';d.dir='rtl';d.style.fontFamily=arStack();d.innerHTML=md(r[0]).replace(/^<div>|<\/div>$/g,'');row.append(d);wrap.append(row);continue}
   cols.forEach((k,i)=>{if(!use.includes(k))return;const d=document.createElement('div');d.className=k+' ph';d.dir=k==='cop'?'ltr':'rtl';d.style.fontFamily=k==='cop'?copStack():arStack();
    d.innerHTML=k==='cop'?esc(r[i]||''):md(r[i]||'').replace(/^<div>|<\/div>$/g,'');row.append(d)});wrap.append(row)}
  box.classList.toggle('wide',box.clientWidth>box.clientHeight);box.append(wrap);
@@ -255,7 +256,7 @@ function kashSlots(w){const a=[...w],o=[];for(let i=0;i<a.length-1;i++){if(!KASH
 function kashWord(w,n){if(n<=0)return w;const a=[...w],sl=kashSlots(w);if(!sl.length)return w;const per=Math.floor(n/sl.length),ex=n%sl.length,add=new Map(sl.map((p,i)=>[p,Math.min(5,per+(i<ex?1:0))]));
  let out='';a.forEach((c,i)=>{if(add.has(i))out+='ـ'.repeat(add.get(i));out+=c});return out}
 function justifyBox(box){box.querySelectorAll('.ph.ar,.ph.mar,.madeeh .ln,.read .ln').forEach(el=>{
-  if(el.closest('.cop')||el.dataset.k)return;const txt=el.textContent;if(!txt.trim())return;el.dataset.k=1;
+  if(el.closest('.cop')||el.dataset.k)return;const txt=el.textContent;if(!txt.trim())return;el.dataset.k=1;const f=el.firstElementChild;if(f&&/^c\d$/.test(f.className))el.classList.add(f.className);
   const W=el.clientWidth;if(!W)return;
   const probe=document.createElement('span');probe.style.cssText='display:inline-block;white-space:nowrap';probe.textContent='ـ'.repeat(10);el.append(probe);const tw=probe.getBoundingClientRect().width/10;probe.remove();if(tw<=0)return;
   if(el.closest('.read')){kashParagraph(el,txt,W,tw);return}
@@ -263,7 +264,7 @@ function justifyBox(box){box.querySelectorAll('.ph.ar,.ph.mar,.madeeh .ln,.read 
   const w0=mk.getBoundingClientRect().width,words=txt.trim().split(/\s+/);
   if(w0>W*1.01){el.textContent=txt;return}
   const ratio=w0/W,isMad=!!el.closest('.madeeh');
-  if(isMad||ratio<(words.length<2?.8:.25)){mk.style.display='inline';return}
+  if(isMad||ratio<(words.length<2?.8:.5)){mk.style.display='inline';return}
   let n=Math.floor((W-w0)/tw*.96);const set=k=>{mk.textContent=words.map((w,i)=>kashWord(w,Math.floor(k/words.length)+(i<k%words.length?1:0))).join(' ')};
   set(n);while(n>0&&mk.getBoundingClientRect().width>W){n--;set(n)}
   mk.style.display='block';mk.style.textAlign='justify';mk.style.textAlignLast='justify'})}
@@ -277,7 +278,7 @@ function kashParagraph(el,txt,W,tw){const words=txt.trim().split(/\s+/);el.textC
   ids.forEach((i,k)=>{const m=Math.floor(n/ids.length)+(k<n%ids.length?1:0);sp[i].textContent=kashWord(words[i],Math.min(m,6))})});
  /* if a line grew and pushed a word down, undo the kashida */
  const bad=new Set(sp.map(s=>s.offsetTop)).size!==lines.length;if(bad){sp.forEach((s,i)=>s.textContent=words[i])}}
-function render(box,slide){if(!slide){box.innerHTML='';return}if(!slide){box.innerHTML='';return}const fits=build(box,slide);let lo=6,hi=Math.max(6,Math.round(box.clientHeight*.14*cfg.scale));
+function render(box,slide){if(!slide){box.innerHTML='';return}if(!slide){box.innerHTML='';return}const fits=build(box,slide);let lo=6,hi=Math.max(6,Math.round(box.clientHeight*(slide.kind==='priest'?.085:.14)*cfg.scale));
  while(lo<hi){const m=Math.ceil((lo+hi)/2);if(fits(m))lo=m;else hi=m-1}fits(lo);if(slide.kind)justifyBox(box)}
 /* long slides: cut every language at about the same place, preferring punctuation */
 const LEVELS={0:'split0',.055:'split1',.075:'split2',.095:'split3'};
