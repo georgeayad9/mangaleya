@@ -255,16 +255,28 @@ function kashSlots(w){const a=[...w],o=[];for(let i=0;i<a.length-1;i++){if(!KASH
 function kashWord(w,n){if(n<=0)return w;const a=[...w],sl=kashSlots(w);if(!sl.length)return w;const per=Math.floor(n/sl.length),ex=n%sl.length,add=new Map(sl.map((p,i)=>[p,Math.min(5,per+(i<ex?1:0))]));
  let out='';a.forEach((c,i)=>{if(add.has(i))out+='ـ'.repeat(add.get(i));out+=c});return out}
 function justifyBox(box){box.querySelectorAll('.ph.ar,.ph.mar,.madeeh .ln,.read .ln').forEach(el=>{
-  if(el.closest('.cop'))return;const txt=el.textContent;if(!txt.trim()||el.dataset.k)return;el.dataset.k=1;
-  const isRead=!!el.closest('.read'),W=el.clientWidth;if(!W)return;
+  if(el.closest('.cop')||el.dataset.k)return;const txt=el.textContent;if(!txt.trim())return;el.dataset.k=1;
+  const W=el.clientWidth;if(!W)return;
+  const probe=document.createElement('span');probe.style.cssText='display:inline-block;white-space:nowrap';probe.textContent='ـ'.repeat(10);el.append(probe);const tw=probe.getBoundingClientRect().width/10;probe.remove();if(tw<=0)return;
+  if(el.closest('.read')){kashParagraph(el,txt,W,tw);return}
   const mk=document.createElement('span');mk.style.cssText='display:inline-block;white-space:nowrap';mk.textContent=txt;el.textContent='';el.append(mk);
-  const probe=document.createElement('span');probe.style.cssText='display:inline-block;white-space:nowrap';probe.textContent='ـ'.repeat(10);el.append(probe);const tw=probe.getBoundingClientRect().width/10;probe.remove();
-  const w0=mk.getBoundingClientRect().width;
-  if(isRead||w0>W*1.01){el.textContent=txt;el.style.textAlign='justify';el.style.textAlignLast='right';return}
-  const ratio=w0/W;if(ratio<.7||tw<=0){mk.style.display='inline';return}
-  const words=txt.trim().split(/\s+/);let n=Math.floor((W-w0)/tw*.96);const set=k=>{mk.textContent=words.map((w,i)=>kashWord(w,Math.floor(k/words.length)+(i<k%words.length?1:0))).join(' ')};
+  const w0=mk.getBoundingClientRect().width,words=txt.trim().split(/\s+/);
+  if(w0>W*1.01){el.textContent=txt;return}
+  const ratio=w0/W,isMad=!!el.closest('.madeeh');
+  if(isMad||ratio<(words.length<2?.8:.25)){mk.style.display='inline';return}
+  let n=Math.floor((W-w0)/tw*.96);const set=k=>{mk.textContent=words.map((w,i)=>kashWord(w,Math.floor(k/words.length)+(i<k%words.length?1:0))).join(' ')};
   set(n);while(n>0&&mk.getBoundingClientRect().width>W){n--;set(n)}
-  mk.style.display='block';mk.style.textAlign='justify';mk.style.textAlignLast='justify';mk.style.whiteSpace='nowrap'})}
+  mk.style.display='block';mk.style.textAlign='justify';mk.style.textAlignLast='justify'})}
+/* a paragraph: add kashida on every line but the last, the rest of the gap goes to the spaces */
+function kashParagraph(el,txt,W,tw){const words=txt.trim().split(/\s+/);el.textContent='';el.style.textAlign='justify';el.style.textAlignLast='right';
+ const sp=words.map(w=>{const s=document.createElement('span');s.textContent=w;el.append(s,' ');return s});
+ const lines=[];sp.forEach((s,i)=>{const t=s.offsetTop;(lines.at(-1)&&lines.at(-1).t===t?lines.at(-1).i:lines[lines.push({t,i:[]})-1].i).push(i)});
+ lines.slice(0,-1).forEach(L=>{const a=sp[L.i[0]].getBoundingClientRect(),z=sp[L.i.at(-1)].getBoundingClientRect(),used=Math.max(0,a.right-z.left);
+  const gap=W-used;if(gap<tw*1.5)return;let n=Math.floor(gap/tw*.55);if(L.i.length<2)return;
+  const ids=L.i.filter(i=>kashSlots(words[i]).length);if(!ids.length)return;
+  ids.forEach((i,k)=>{const m=Math.floor(n/ids.length)+(k<n%ids.length?1:0);sp[i].textContent=kashWord(words[i],Math.min(m,6))})});
+ /* if a line grew and pushed a word down, undo the kashida */
+ const bad=new Set(sp.map(s=>s.offsetTop)).size!==lines.length;if(bad){sp.forEach((s,i)=>s.textContent=words[i])}}
 function render(box,slide){if(!slide){box.innerHTML='';return}if(!slide){box.innerHTML='';return}const fits=build(box,slide);let lo=6,hi=Math.max(6,Math.round(box.clientHeight*.14*cfg.scale));
  while(lo<hi){const m=Math.ceil((lo+hi)/2);if(fits(m))lo=m;else hi=m-1}fits(lo);if(slide.kind)justifyBox(box)}
 /* long slides: cut every language at about the same place, preferring punctuation */
@@ -514,7 +526,7 @@ function agpeya(){view='agp';fromHub=null;const h=new Date().getHours(),want=([.
  document.querySelectorAll('[data-hour]').forEach(x=>x.onclick=()=>{fromHub=agpeya;book(+x.dataset.hour)})}
 /* القراءات على مدار السنة: references and Arabic text come from readings.json (Katameros).
    The date rules below follow that project's rules */
-let LECT=null;const loadLect=async()=>{if(!LECT)try{const r=await fetch('readings.json');if(r.ok)LECT=await r.json()}catch{}return LECT};
+let LECT=null;const loadLect=async()=>{if(!LECT)try{const ac=new AbortController(),t=setTimeout(()=>ac.abort(),15000),r=await fetch('readings.json',{signal:ac.signal});clearTimeout(t);if(r.ok)LECT=await r.json()}catch{}return LECT};
 const utc=v=>new Date(v+'T12:00:00Z'),addDays=(v,n)=>new Date(utc(v).getTime()+n*864e5).toISOString().slice(0,10);
 const between=(a,b)=>Math.round((utc(a)-utc(b))/864e5);
 function easter(y){const X=(19*(y%19)+16)%30,Y=(2*(y%4)+4*(y%7)+6*X)%7;return addDays(`${y}-03-31`,X+Y+3)}
@@ -567,8 +579,9 @@ function lectParts(v,kind){if(!LECT)return {parts:[]};const x=lectionKey(v);if(x
 /* القداس. `lit.day` is the church day being prayed: عشية is read the evening before it */
 const lit={kind:'qad',day:null,only:false,q:null,mo:true,tz:true,hitOpen:false};let pasOpen=null;
 const isKiahk=v=>{const c=coptic(v);return c.m===4&&c.d<=28};
-async function openLit(only){const now=new Date(),late=day===iso(now)&&now.getHours()>=18;
- lit.only=only;lit.day=late?nextDay(day):day;lit.kind=late?'ves':'qad';await loadLect();liturgy();scrollTo(0,0)}
+async function openLit(only){try{const now=new Date(),late=day===iso(now)&&now.getHours()>=18;
+ lit.only=only;lit.day=late?nextDay(day):day;lit.kind=late?'ves':'qad';liturgy();scrollTo(0,0);
+ if(!LECT){await loadLect();if(view==='lit')liturgy()}}catch(e){msg('تعذر فتح القداس: '+(e?.message||e))}}
 const blocks=id=>{const b=books.find(x=>x.id===id);return b?b.text.trim().split(/\n(?=# )/).map(t=>({name:(t.startsWith('# ')?t.split('\n')[0].slice(2):'').trim(),body:t.replace(/^# .*\n?/,'').trim()})):[]};
 const slidesOf=t=>t.split(/\n\n+/);
 function dated(id,v){const c=coptic(v),sunday=id!=='lit-k-syn'&&utc(v).getUTCDay()===0,want=sunday?Math.ceil(c.d/7):c.d;
