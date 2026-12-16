@@ -57,7 +57,7 @@ dialog{border:1px solid var(--line);border-radius:14px;background:var(--card);co
 .tb{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.tb button{padding:2px 10px}#x{min-height:42vh}#prev{margin:8px 0}
 .crumbs button{padding:2px 8px}.item input{width:auto;margin-inline-end:8px}
 .cols>div{text-align:center;white-space:pre-wrap;line-height:1.45;overflow-wrap:break-word}.cols>.ar,.cols>.mar{text-align:start}.cols.one>div{text-align:center}
-.cols.rows,.wide .cols.rows.two{grid-template-columns:minmax(0,1fr);gap:.15em 0}.cols.rows .row{display:grid;grid-template-columns:minmax(0,1fr);gap:0 .8em;padding:.12em 0}.wide .cols.rows.two .row{grid-template-columns:repeat(2,minmax(0,1fr))}.cols.rows .row>.cop{grid-column:1/-1}.cols.rows .row.lab{padding:.25em 0 0}.cols.rows .lab>.lab,.cols.rows .row.lab>*{grid-column:1/-1;text-align:right;font-size:.62em;opacity:.85;font-weight:700}.cols.rows .ph{text-align:start;white-space:normal;line-height:1.35}
+.cols.rows,.wide .cols.rows.two{grid-template-columns:minmax(0,1fr);gap:.15em 0}.cols.rows .row{display:grid;grid-template-columns:minmax(0,1fr);gap:0 .8em;padding:.12em 0}.wide .cols.rows.two .row{grid-template-columns:repeat(2,minmax(0,1fr))}.cols.rows .row>.cop{grid-column:1/-1}.cols.stk{display:block}.stk .slab{font-size:.6em;font-weight:700;margin:.5em 0 .2em;text-align:right}.stk .blk{font-size:1em;line-height:1.5;text-align:justify;text-align-last:right;padding:.28em 0;border-top:.5px solid #333}.stk .blk.cop{text-align:left;text-align-last:left}.stk .slab+.blk,.stk>.blk:first-child{border-top:0}.cols.rows .row.lab{padding:.25em 0 0}.cols.rows .lab>.lab,.cols.rows .row.lab>*{grid-column:1/-1;text-align:right;font-size:.62em;opacity:.85;font-weight:700}.cols.rows .ph{text-align:start;white-space:normal;line-height:1.35}
 .wide .cols.rows.two .row>.mar{border-inline-start:0;padding-inline-start:0}.cols.rows.madeeh,.cols.rows.read{display:block}.cols.rows .madeeh{text-align:center;line-height:1.7}.cols.rows .read{text-align:justify;text-align-last:right;line-height:1.7}.cols.rows .read .ln{margin-bottom:.35em}.cols.rows .madeeh .ln{text-align:center}
 main.pres{display:grid;grid-template-columns:280px minmax(0,1fr);grid-template-rows:minmax(0,1fr);height:100vh;height:100dvh}
 .toc{display:flex;flex-direction:column;gap:8px;min-height:0;padding:14px 12px;background:var(--bar);color:#fff}.toc .brand{display:flex;gap:10px;align-items:center;font-family:AppAmiri,serif;font-size:1.5rem;font-weight:700}.toc .brand svg{color:var(--gold)}
@@ -241,6 +241,18 @@ function buildRows(box,slide){const on=k=>cfg.langs[k],wrap=document.createEleme
  const arabic=use.filter(k=>k!=='cop').length;
  wrap.className='cols rows '+kind+(arabic===2?' two':'')+(cfg.bold?' bold':'');
  if(slide.head?.length){const h=document.createElement('div');h.className='head';h.dir='rtl';h.style.fontFamily=arStack();h.innerHTML=slide.head.map(l=>md(l)).join('');wrap.append(h)}
+ if(box.clientHeight>box.clientWidth*1.05&&(kind==='hymn'||kind==='priest')){wrap.classList.add('stk');
+  const idx=kind==='hymn'?{cop:0,mar:1,ar:2}:{mar:0,ar:1},groups=[];let g=null;
+  for(const r of slide.rows){if(kind==='priest'&&r.length===1){groups.push(g={lab:r[0],rows:[]});continue}if(!g)groups.push(g={lab:null,rows:[]});g.rows.push(r)}
+  for(const G of groups){if(!G.rows.length&&!G.lab)continue;
+   if(G.lab){const l=document.createElement('div');l.className='slab';l.dir='rtl';l.style.fontFamily=arStack();l.innerHTML=md(G.lab);wrap.append(l)}
+   const pre=((G.rows[0]||[]).find(x=>x)||'').match(/^>{1,3} ?/)?.[0]||'';
+   for(const k of ['ar','mar','cop']){if(!(k in idx)||!on(k))continue;
+    const txt=G.rows.map(r=>(r[idx[k]]||'').replace(/^>{1,3} ?/,'').trim()).filter(Boolean).join(' ');if(!txt)continue;
+    const d=document.createElement('div');d.className='blk '+k;d.dir=k==='cop'?'ltr':'rtl';d.style.fontFamily=k==='cop'?copStack():arStack();
+    d.innerHTML=k==='cop'?`<div class="${pre?'c'+(pre.trim().length+1):''}">${esc(txt)}</div>`:md(pre+txt);wrap.append(d)}}
+  box.append(wrap);box.classList.remove('wide');
+  return size=>{wrap.style.fontSize=size+'px';return wrap.offsetHeight<=box.clientHeight*.96&&wrap.scrollWidth<=wrap.clientWidth+1}}
  if(kind==='madeeh'||kind==='read'){const d=document.createElement('div');d.className='ar '+kind;d.dir='rtl';d.style.fontFamily=arStack();
   d.innerHTML=slide.rows.map(r=>`<div class="ln">${md(r[0]).replace(/^<div>|<\/div>$/g,'')}</div>`).join('');wrap.append(d)}
  else for(const r of slide.rows){const row=document.createElement('div');row.className='row';
@@ -278,7 +290,7 @@ function kashParagraph(el,txt,W,tw){const words=txt.trim().split(/\s+/);el.textC
   ids.forEach((i,k)=>{const m=Math.floor(n/ids.length)+(k<n%ids.length?1:0);sp[i].textContent=kashWord(words[i],Math.min(m,6))})});
  /* if a line grew and pushed a word down, undo the kashida */
  const bad=new Set(sp.map(s=>s.offsetTop)).size!==lines.length;if(bad){sp.forEach((s,i)=>s.textContent=words[i])}}
-function render(box,slide){if(!slide){box.innerHTML='';return}if(!slide){box.innerHTML='';return}const fits=build(box,slide);let lo=6,hi=Math.max(6,Math.round(box.clientHeight*(slide.kind==='priest'?.085:.14)*cfg.scale));
+function render(box,slide){if(!slide){box.innerHTML='';return}if(!slide){box.innerHTML='';return}const fits=build(box,slide);let lo=6,hi=Math.max(6,Math.round(box.clientHeight*(slide.kind&&box.clientHeight>box.clientWidth*1.05?.042:slide.kind==='priest'?.085:.14)*cfg.scale));
  while(lo<hi){const m=Math.ceil((lo+hi)/2);if(fits(m))lo=m;else hi=m-1}fits(lo);if(slide.kind)justifyBox(box)}
 /* long slides: cut every language at about the same place, preferring punctuation */
 const LEVELS={0:'split0',.055:'split1',.075:'split2',.095:'split3'};
@@ -293,10 +305,15 @@ const rowSlide=(sl,rows)=>{const p={...sl,rows,cop:[],mar:[],ar:[]};for(const c 
 const rowParts=(sl,k)=>{let rows=sl.rows;if(rows.length<k&&sl.kind==='read'){const t=rows.map(r=>r[0]).join(' ');rows=cut(t,k).filter(Boolean).map(x=>[x])}
  if(rows.length<k)return [sl];const per=Math.ceil(rows.length/k),out=[];for(let i=0;i<rows.length;i+=per)out.push(rowSlide(sl,rows.slice(i,i+per)));return out};
 const parts=(sl,k)=>{if(sl.kind)return rowParts(sl,k);const c={};for(const [l] of LANGS){const t=sl[l].join('\n');c[l]=keepColour(t,cut(t,k))}return Array.from({length:k},(_,i)=>{const p={sec:sl.sec,head:sl.head};for(const [l] of LANGS)p[l]=c[l][i]?c[l][i].split('\n'):[];return p}).filter(p=>LANGS.some(([l])=>cfg.langs[l]&&p[l].length))};
-function expand(list,r){const plain=()=>list.map((x,src)=>({...x,src,part:1,parts:1}));if(!+cfg.split)return plain();
+function mergeRows(list){const o=[];for(const x of list){const p=o.at(-1);if(p&&x.kind&&p.kind===x.kind&&p.sec===x.sec&&(x.kind==='hymn'||x.kind==='priest'))o[o.length-1]=rowSlide(p,[...p.rows,...x.rows]);else o.push(x)}return o}
+function expand(list,r){if(r<1)list=mergeRows(list);const plain=()=>list.map((x,src)=>({...x,src,part:1,parts:1}));if(!+cfg.split)return plain();
  const box=document.createElement('div');box.style.cssText='position:fixed;left:-9999px;top:0;display:flex;align-items:center;overflow:hidden;visibility:hidden';
  const w=r>=1?1280:720*r,h=w/r,min=Math.min(w*9/16,h)*cfg.split;box.style.width=w*.96+'px';box.style.height=h*.9+'px';document.body.append(box);const out=[];
- list.forEach((x,src)=>{let got=[x];const mn=x.kind?min*.7:min;if(!build(box,x)(mn))for(let k=2;k<=10;k++){got=parts(x,k);if(got.every(p=>build(box,p)(mn)))break}
+ list.forEach((x,src)=>{let got=[x];const mn=x.kind?min*.7:min;
+  if(x.kind&&(x.kind==='hymn'||x.kind==='priest')&&r<1){const T=18,ch=[];let cur=[];const isLab=q=>x.kind==='priest'&&q.length===1;
+   for(const row of x.rows){const t=[...cur,row];if(cur.length&&!build(box,rowSlide(x,t))(T)){let tail=[];while(cur.length&&isLab(cur.at(-1)))tail.unshift(cur.pop());if(cur.length)ch.push(cur);cur=[...tail,row]}else cur=t}
+   if(cur.length)ch.push(cur);got=ch.map(q=>rowSlide(x,q))}
+  else if(!build(box,x)(mn))for(let k=2;k<=10;k++){got=parts(x,k);if(got.every(p=>build(box,p)(mn)))break}
   got.forEach((p,i)=>out.push({...p,src,part:i+1,parts:got.length}))});box.remove();return out}
 /* dialogs */
 const cross=n=>`<svg aria-hidden="true" width="${n}" height="${n}" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M20 7v26M7 20h26M16 7h8M16 33h8M7 16v8M33 16v8"/><circle cx="20" cy="20" r="5"/></svg>`;
@@ -767,9 +784,9 @@ function edit(i){view='edit';const b=books[i];bookFont=b.copFont||'';
 const SCREEN=location.hash==='#screen';
 let B=[],S=[],splitKey='',cur=0,typed='',timer,lock,black=false,scr=null,scrSize=[16,9],bookIdx=0,over=false;
 const touch=()=>matchMedia('(pointer:coarse)').matches;
-const turn=()=>!isScreen()&&touch()&&innerHeight>innerWidth;
+const turn=()=>!!cfg.rotate&&!isScreen()&&touch()&&innerHeight>innerWidth;const upright=()=>!cfg.rotate&&!isScreen()&&touch()&&innerHeight>innerWidth;
 const stageOn=()=>$('#stage').classList.contains('on');
-const slideRatio=()=>view==='pres'?(scr&&!scr.closed?ratio(...scrSize):ratio(16,9)):turn()?ratio(innerHeight,innerWidth):ratio(innerWidth,innerHeight);
+const slideRatio=()=>upright()?innerWidth/innerHeight:view==='pres'?(scr&&!scr.closed?ratio(...scrSize):ratio(16,9)):turn()?ratio(innerHeight,innerWidth):ratio(innerWidth,innerHeight);
 /* re-split only when something that changes the layout changes, keeping the same place */
 function refresh(force){const key=JSON.stringify([slideRatio().toFixed(2),cfg.split,cfg.font,cfg.copFont,bookFont,cfg.bold,cfg.langs,day]);if(!force&&key===splitKey)return;splitKey=key;
  const at=S[cur]?.src??0,part=S[cur]?.part??1;S=expand(B,slideRatio());const i=S.findIndex(x=>x.src===at);cur=Math.max(0,i+Math.min(part,S[i]?.parts??1)-1)}
@@ -786,7 +803,7 @@ const jump=n=>go(S.findIndex(x=>x.src===Math.max(0,Math.min(B.length-1,n))));
 const counter=x=>`${x.src+1} / ${B.length}`+(x.parts>1?` (${x.part}/${x.parts})`:'');
 function show(sl,n){if(!sl.length)return msg(L('emptybook'));B=sl;S=[];cur=0;black=false;over=false;$('#stage').className='on th '+cfg.theme;$('#doxbtn').textContent=L('t_pickdox');refresh(true);cur=Math.max(0,S.findIndex(x=>x.src===Math.min(n,B.length-1)));draw();poke();
  navigator.wakeLock?.request('screen').then(l=>lock=l).catch(()=>{})}
-function drawStage(){const s=S[cur],st=$('#stage');$('#doxbtn').hidden=isScreen()||!atDox();st.classList.toggle('rot',turn());$('#end').style.display=over?'flex':'none';$('#end').textContent=L('endslide');const f=$('#frame'),r=ratio(st.clientWidth,st.clientHeight),w=Math.min(st.clientWidth,st.clientHeight*r);f.style.width=w+'px';f.style.height=w/r+'px';$('#black').style.display=black?'block':'none';$('#sec').textContent=s.sec;$('#num').textContent=isScreen()?s.count:counter(s);
+function drawStage(){const s=S[cur],st=$('#stage');$('#doxbtn').hidden=isScreen()||!atDox();st.classList.toggle('rot',turn());$('#end').style.display=over?'flex':'none';$('#end').textContent=L('endslide');const f=$('#frame'),r=upright()?st.clientWidth/st.clientHeight:ratio(st.clientWidth,st.clientHeight),w=Math.min(st.clientWidth,st.clientHeight*r);f.style.width=w+'px';f.style.height=w/r+'px';$('#black').style.display=black?'block':'none';$('#sec').textContent=s.sec;$('#num').textContent=isScreen()?s.count:counter(s);
  $('#date').textContent=cfg.showDate?copText():'';render($('#box'),s)}
 function send(){if(scr&&!scr.closed)scr.postMessage({cs:'state',bookFont,slide:{...S[cur],count:counter(S[cur])},n:cur,cfg,day,black,over},'*')}
 function draw(){if(isScreen()){if(S[cur])drawStage();return}if(B.length&&(stageOn()||view==='pres'))refresh();if(stageOn())drawStage();if(view==='pres'){preview();send()}}
